@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Speech from "expo-speech";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
+import Svg, { Line, Circle, Text as SvgText } from "react-native-svg";
 import { StatusBar } from "expo-status-bar";
 
 const themes = [
@@ -15,7 +16,18 @@ const themes = [
   { id: "graphite", name: "گرافیتی", bg: "#17191B", panel: "#2B2F32", accent: "#C98C65", text: "#F2F2F0" }
 ];
 
+const lineTypes = [
+  { id: "heart", name: "خط قلب", color: "#F07878" },
+  { id: "head", name: "خط سر", color: "#75B9F2" },
+  { id: "life", name: "خط زندگی", color: "#73D49A" },
+  { id: "fate", name: "خط سرنوشت", color: "#D5A2F0" }
+] as const;
+
+type LineType = typeof lineTypes[number]["id"];
+type PalmLine = { id: string; type: LineType; x1: number; y1: number; x2: number; y2: number };
+
 const IMAGE_KEY = "saved-palm-image";
+const LINES_KEY = "saved-palm-lines";
 
 export default function App() {
   const [themeId, setThemeId] = useState("emerald");
@@ -24,20 +36,36 @@ export default function App() {
   const [handImage, setHandImage] = useState<string | null>(null);
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState("");
+  const [activeLine, setActiveLine] = useState<LineType>("heart");
+  const [annotations, setAnnotations] = useState<PalmLine[]>([]);
+  const [draftLine, setDraftLine] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
+  const [imageBox, setImageBox] = useState({ width: 0, height: 0 });
   const theme = themes.find(t => t.id === themeId) || themes[0];
 
   useEffect(() => {
     (async () => {
       try {
-        const [savedTheme, savedImage] = await Promise.all([
+        const [savedTheme, savedImage, savedLines] = await Promise.all([
           AsyncStorage.getItem("app-theme"),
-          AsyncStorage.getItem(IMAGE_KEY)
+          AsyncStorage.getItem(IMAGE_KEY),
+          AsyncStorage.getItem(LINES_KEY)
         ]);
         if (savedTheme && themes.some(t => t.id === savedTheme)) setThemeId(savedTheme);
         if (savedImage) {
           const info = await FileSystem.getInfoAsync(savedImage);
-          if (info.exists) setHandImage(savedImage);
-          else await AsyncStorage.removeItem(IMAGE_KEY);
+          if (info.exists) {
+            setHandImage(savedImage);
+            if (savedLines) {
+              try {
+                const parsed = JSON.parse(savedLines);
+                if (Array.isArray(parsed)) setAnnotations(parsed);
+              } catch {
+                await AsyncStorage.removeItem(LINES_KEY);
+              }
+            }
+          } else {
+            await Promise.all([AsyncStorage.removeItem(IMAGE_KEY), AsyncStorage.removeItem(LINES_KEY)]);
+          }
         }
       } catch {
         setImageError("بازیابی اطلاعات ذخیره‌شده انجام نشد.");
@@ -84,7 +112,10 @@ export default function App() {
         await FileSystem.deleteAsync(handImage, { idempotent: true }).catch(() => undefined);
       }
       await AsyncStorage.setItem(IMAGE_KEY, destination);
+      await AsyncStorage.removeItem(LINES_KEY);
+      setAnnotations([]);
       setHandImage(destination);
+      setDraftLine(null);
     } catch {
       setImageError("ذخیره تصویر انجام نشد. دوباره تلاش کنید.");
     } finally {
@@ -96,10 +127,49 @@ export default function App() {
     if (handImage && FileSystem.documentDirectory && handImage.startsWith(FileSystem.documentDirectory)) {
       await FileSystem.deleteAsync(handImage, { idempotent: true }).catch(() => undefined);
     }
-    await AsyncStorage.removeItem(IMAGE_KEY);
+    await Promise.all([AsyncStorage.removeItem(IMAGE_KEY), AsyncStorage.removeItem(LINES_KEY)]);
     setHandImage(null);
+    setAnnotations([]);
+    setDraftLine(null);
     setImageError("");
   };
+
+  const pointFromEvent = (event: any) => ({
+    x: Math.max(0, Math.min(1, event.nativeEvent.locationX / Math.max(1, imageBox.width))),
+    y: Math.max(0, Math.min(1, event.nativeEvent.locationY / Math.max(1, imageBox.height)))
+  });
+
+  const startDrawing = (event: any) => {
+    const p = pointFromEvent(event);
+    setDraftLine({ x1: p.x, y1: p.y, x2: p.x, y2: p.y });
+  };
+
+  const moveDrawing = (event: any) => {
+    if (!draftLine) return;
+    const p = pointFromEvent(event);
+    setDraftLine({ ...draftLine, x2: p.x, y2: p.y });
+  };
+
+  const finishDrawing = (event: any) => {
+    if (!draftLine) return;
+    const p = pointFromEvent(event);
+    const completed = { ...draftLine, x2: p.x, y2: p.y };
+    const distance = Math.hypot(completed.x2 - completed.x1, completed.y2 - completed.y1);
+    if (distance > 0.012) {
+      setAnnotations(previous => [...previous, { ...completed, id: String(Date.now()), type: activeLine }]);
+    }
+    setDraftLine(null);
+  };
+
+  const undoLine = () => setAnnotations(previous => previous.slice(0, -1));
+  const clearLines = () => {
+    setAnnotations([]);
+    setDraftLine(null);
+  };
+
+  useEffect(() => {
+    if (handImage) AsyncStorage.setItem(LINES_KEY, JSON.stringify(annotations)).catch(() => setImageError("ذخیره خطوط انجام نشد."));
+  }, [annotations, handImage]);
 
   const card = (title: string, body: string) => (
     <View style={[styles.card, { backgroundColor: theme.panel }]}>
@@ -108,11 +178,13 @@ export default function App() {
     </View>
   );
 
+  const currentLineColor = lineTypes.find(item => item.id === activeLine)?.color || theme.accent;
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
       <StatusBar style={themeId === "ivory" ? "dark" : "light"} />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۲٫۰</Text>
+        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۳٫۰</Text>
         <Text style={[styles.title, { color: theme.text }]}>رازهای کف دست</Text>
         <Text style={[styles.subtitle, { color: theme.text }]}>نگاهی فرهنگی و سرگرم‌کننده به نمادهای سنتی کف‌بینی</Text>
 
@@ -131,10 +203,53 @@ export default function App() {
           {imageBusy && <ActivityIndicator color={theme.accent} />}
           {handImage ? (
             <View style={styles.previewWrap}>
-              <Image source={{ uri: handImage }} style={styles.preview} resizeMode="contain" />
-              <Text style={[styles.body, { color: theme.text }]}>تصویر روی همین دستگاه ذخیره شده است.</Text>
+              <View
+                style={styles.imageStage}
+                onLayout={event => setImageBox({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}
+                onStartShouldSetResponder={() => true}
+                onMoveShouldSetResponder={() => true}
+                onResponderGrant={startDrawing}
+                onResponderMove={moveDrawing}
+                onResponderRelease={finishDrawing}
+                onResponderTerminate={() => setDraftLine(null)}
+              >
+                <Image source={{ uri: handImage }} style={styles.preview} resizeMode="cover" />
+                {imageBox.width > 0 && imageBox.height > 0 && (
+                  <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={imageBox.width} height={imageBox.height}>
+                    {annotations.map(line => {
+                      const info = lineTypes.find(item => item.id === line.type);
+                      return (
+                        <React.Fragment key={line.id}>
+                          <Line x1={line.x1 * imageBox.width} y1={line.y1 * imageBox.height} x2={line.x2 * imageBox.width} y2={line.y2 * imageBox.height} stroke={info?.color || "#FFFFFF"} strokeWidth="4" strokeLinecap="round" />
+                          <Circle cx={line.x1 * imageBox.width} cy={line.y1 * imageBox.height} r="5" fill={info?.color || "#FFFFFF"} />
+                          <Circle cx={line.x2 * imageBox.width} cy={line.y2 * imageBox.height} r="5" fill={info?.color || "#FFFFFF"} />
+                          <SvgText x={(line.x1 + line.x2) * imageBox.width / 2} y={(line.y1 + line.y2) * imageBox.height / 2 - 8} fill={info?.color || "#FFFFFF"} fontSize="12" fontWeight="bold">{info?.name || ""}</SvgText>
+                        </React.Fragment>
+                      );
+                    })}
+                    {draftLine && <Line x1={draftLine.x1 * imageBox.width} y1={draftLine.y1 * imageBox.height} x2={draftLine.x2 * imageBox.width} y2={draftLine.y2 * imageBox.height} stroke={currentLineColor} strokeWidth="4" strokeDasharray="7 5" strokeLinecap="round" />}
+                  </Svg>
+                )}
+              </View>
+              <Text style={[styles.body, { color: theme.text }]}>برای رسم هر خط، انگشت را از نقطه شروع تا نقطه پایان روی تصویر بکشید.</Text>
+              <View style={styles.toolGrid}>
+                {lineTypes.map(item => (
+                  <Pressable key={item.id} onPress={() => setActiveLine(item.id)} style={[styles.toolButton, { borderColor: item.color, backgroundColor: activeLine === item.id ? item.color : theme.bg }]}>
+                    <Text style={{ color: activeLine === item.id ? "#171717" : theme.text, fontWeight: "700" }}>{item.name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Text style={[styles.hint, { color: theme.text }]}>خط انتخاب‌شده: {lineTypes.find(item => item.id === activeLine)?.name} • تعداد خطوط ثبت‌شده: {annotations.length}</Text>
+              <View style={styles.actionRow}>
+                <Pressable onPress={undoLine} disabled={annotations.length === 0} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent, opacity: annotations.length ? 1 : 0.45 }]}>
+                  <Text style={[styles.body, { color: theme.text }]}>حذف آخرین خط</Text>
+                </Pressable>
+                <Pressable onPress={clearLines} disabled={annotations.length === 0} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent, opacity: annotations.length ? 1 : 0.45 }]}>
+                  <Text style={[styles.body, { color: theme.text }]}>پاک‌کردن همه خطوط</Text>
+                </Pressable>
+              </View>
               <Pressable onPress={removeHandImage}>
-                <Text style={[styles.link, { color: theme.accent }]}>حذف تصویر ذخیره‌شده</Text>
+                <Text style={[styles.link, { color: theme.accent }]}>حذف تصویر و خطوط ذخیره‌شده</Text>
               </Pressable>
             </View>
           ) : (
@@ -143,8 +258,7 @@ export default function App() {
           {!!imageError && <Text style={styles.error}>{imageError}</Text>}
         </View>
 
-        {card("مرحله بعدی تحلیل", "در این نسخه تصویر ثبت و به‌صورت محلی نگهداری می‌شود. تشخیص خودکار خطوط و ترسیم آن‌ها هنوز اضافه نشده است؛ بنابراین فعلاً نتیجه یا پیش‌بینی از روی تصویر ارائه نمی‌شود.")}
-
+        {card("راهنمای ترسیم", "یکی از چهار عنوان را انتخاب کنید و خط متناظر را با کشیدن انگشت روی تصویر مشخص کنید. خطوط و مختصات آن‌ها روی همین دستگاه ذخیره می‌شوند. برای اصلاح، آخرین خط را حذف و دوباره رسم کنید.")}
         <Pressable style={[styles.primary, { backgroundColor: theme.accent }]} onPress={() => setSettings(!settings)}>
           <Text style={styles.primaryText}>{settings ? "بستن تنظیمات" : "تنظیمات و انتخاب پوسته"}</Text>
         </Pressable>
@@ -174,7 +288,7 @@ export default function App() {
 
         {card("درباره برنامه", "طراحی و ایده‌پردازی: Mehdi Fatahi")}
         {card("یادآوری مهم", "کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. مطالب برنامه صرفاً جنبه فرهنگی و سرگرمی دارند.")}
-        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۲٫۰ • مدیریت تصویر به‌صورت محلی روی دستگاه</Text>
+        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۳٫۰ • ترسیم دستی و ذخیره محلی خطوط</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -194,15 +308,18 @@ const styles = StyleSheet.create({
   body: { fontSize: 14, lineHeight: 25, textAlign: "right" },
   primary: { borderRadius: 14, padding: 15, alignItems: "center" },
   primaryText: { color: "#171717", fontSize: 15, fontWeight: "700" },
-  smallButton: { borderRadius: 12, paddingVertical: 12, paddingHorizontal: 15, alignItems: "center", flex: 1 },
+  smallButton: { borderRadius: 12, paddingVertical: 12, paddingHorizontal: 10, alignItems: "center", justifyContent: "center", flex: 1 },
   smallButtonText: { color: "#171717", fontSize: 13, fontWeight: "700" },
   actionRow: { flexDirection: "row", gap: 10, width: "100%" },
-  previewWrap: { width: "100%", alignItems: "center", gap: 8 },
-  preview: { width: "100%", height: 300, borderRadius: 14, backgroundColor: "#00000022" },
-  hint: { opacity: 0.75, fontSize: 13 },
+  previewWrap: { width: "100%", alignItems: "center", gap: 10 },
+  imageStage: { width: "100%", aspectRatio: 4 / 5, borderRadius: 14, overflow: "hidden", backgroundColor: "#00000022" },
+  preview: { width: "100%", height: "100%" },
+  hint: { opacity: 0.78, fontSize: 13, textAlign: "center", lineHeight: 22 },
   error: { color: "#FF7777", fontSize: 13, textAlign: "center" },
   themeRow: { borderWidth: 1, borderRadius: 12, padding: 13, marginTop: 8, flexDirection: "row", justifyContent: "space-between" },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 },
   link: { fontWeight: "700", paddingTop: 10 },
+  toolGrid: { width: "100%", flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" },
+  toolButton: { borderWidth: 1.5, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, minWidth: "46%", alignItems: "center" },
   footer: { textAlign: "center", fontSize: 11, opacity: 0.65, lineHeight: 20 }
 });

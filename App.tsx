@@ -306,15 +306,24 @@ export default function App() {
       if (!directory) throw new Error("فضای ذخیره‌سازی در دسترس نیست.");
       const savedUri = directory + "PalmReport-" + Date.now() + ".pdf";
       await FileSystem.copyAsync({ from: generated.uri, to: savedUri });
-      const available = await Sharing.isAvailableAsync();
-      if (!available) {
-        setPdfMessage("گزارش ساخته و در فضای داخلی برنامه ذخیره شد، اما اشتراک‌گذاری در این دستگاه در دسترس نیست.");
-      } else {
-        await Sharing.shareAsync(savedUri, { mimeType: "application/pdf", dialogTitle: "گزارش رازهای کف دست" });
-        setPdfMessage("گزارش PDF ساخته شد. یک نسخه نیز در فضای داخلی برنامه ذخیره شده است.");
+      await FileSystem.deleteAsync(generated.uri, { idempotent: true }).catch(() => undefined);
+      setPdfMessage("گزارش PDF با موفقیت در فضای داخلی برنامه ذخیره شد.");
+      try {
+        const available = await Sharing.isAvailableAsync();
+        if (available) {
+          await Sharing.shareAsync(savedUri, {
+            mimeType: "application/pdf",
+            dialogTitle: "گزارش رازهای کف دست"
+          });
+          setPdfMessage("گزارش PDF ذخیره شد. در صورت تمایل آن را از منوی اشتراک‌گذاری ارسال کنید.");
+        } else {
+          setPdfMessage("گزارش PDF ذخیره شد؛ قابلیت اشتراک‌گذاری در این دستگاه در دسترس نیست.");
+        }
+      } catch {
+        setPdfMessage("گزارش PDF ساخته و ذخیره شد، اما منوی اشتراک‌گذاری باز نشد. فایل در فضای داخلی برنامه باقی است.");
       }
     } catch (error) {
-      setPdfMessage("ساخت گزارش انجام نشد. دوباره تلاش کنید.");
+      setPdfMessage("ساخت یا ذخیره گزارش PDF انجام نشد. فضای خالی دستگاه و دسترسی فایل را بررسی کنید.");
     } finally {
       setPdfBusy(false);
     }

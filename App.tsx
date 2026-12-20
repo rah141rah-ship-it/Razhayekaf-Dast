@@ -4,6 +4,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Speech from "expo-speech";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
+import * as Print from "expo-print";
+import * as Sharing from "expo-sharing";
 import Svg, { Line, Circle, Text as SvgText } from "react-native-svg";
 import { StatusBar } from "expo-status-bar";
 
@@ -36,6 +38,8 @@ export default function App() {
   const [handImage, setHandImage] = useState<string | null>(null);
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState("");
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfMessage, setPdfMessage] = useState("");
   const [activeLine, setActiveLine] = useState<LineType>("heart");
   const [annotations, setAnnotations] = useState<PalmLine[]>([]);
   const [draftLine, setDraftLine] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
@@ -252,6 +256,70 @@ export default function App() {
     if (handImage) AsyncStorage.setItem(LINES_KEY, JSON.stringify(annotations)).catch(() => setImageError("ذخیره خطوط انجام نشد."));
   }, [annotations, handImage]);
 
+
+  const createPdfReport = async () => {
+    if (!handImage) {
+      setPdfMessage("ابتدا تصویر کف دست را انتخاب کنید.");
+      return;
+    }
+    setPdfBusy(true);
+    setPdfMessage("");
+    try {
+      const base64 = await FileSystem.readAsStringAsync(handImage, {
+        encoding: FileSystem.EncodingType.Base64
+      });
+      const svgLines = annotations.map(line => {
+        const info = lineTypes.find(item => item.id === line.type);
+        const color = info?.color || "#333333";
+        const x1 = line.x1 * 1000;
+        const y1 = line.y1 * 1250;
+        const x2 = line.x2 * 1000;
+        const y2 = line.y2 * 1250;
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + color + '" stroke-width="9" stroke-linecap="round"/>' +
+          '<circle cx="' + x1 + '" cy="' + y1 + '" r="12" fill="' + color + '"/>' +
+          '<circle cx="' + x2 + '" cy="' + y2 + '" r="12" fill="' + color + '"/>' +
+          '<text x="' + mx + '" y="' + (my - 18) + '" fill="' + color + '" font-size="28" font-weight="bold" text-anchor="middle">' + (info?.name || "") + '</text>';
+      }).join("");
+      const legend = lineTypes.map(item => {
+        const count = annotations.filter(line => line.type === item.id).length;
+        return '<div class="legend"><span class="dot" style="background:' + item.color + '"></span><span>' + item.name + ' : ' + count + '</span></div>';
+      }).join("");
+      const dateText = new Date().toLocaleDateString("fa-IR");
+      const html = '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><style>' +
+        '@page{size:A4;margin:18mm}body{font-family:Tahoma,Arial,sans-serif;color:#242424;direction:rtl;text-align:right;font-size:12px;line-height:1.9}' +
+        'h1{font-size:24px;color:' + theme.accent + ';margin:0 0 4px}h2{font-size:15px;margin:18px 0 8px;color:#333}' +
+        '.meta{color:#666;border-bottom:1px solid #ddd;padding-bottom:10px}.photo{position:relative;width:100%;margin:16px auto;text-align:center}' +
+        '.photo img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}.overlay{position:absolute;inset:0;width:100%;height:100%}' +
+        '.legend-wrap{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.legend{display:flex;align-items:center;gap:6px;min-width:42%}.dot{display:inline-block;width:10px;height:10px;border-radius:50%}' +
+        '.note{background:#f3f1eb;border-right:4px solid ' + theme.accent + ';padding:10px;margin-top:16px}.small{font-size:10px;color:#666;margin-top:18px}' +
+        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | نسخه برنامه: ۰٫۵٫۰</div>' +
+        '<h2>تصویر و خطوط ثبت‌شده</h2><div class="photo"><img src="data:image/jpeg;base64,' + base64 + '"/><svg class="overlay" viewBox="0 0 1000 1250" preserveAspectRatio="none">' + svgLines + '</svg></div>' +
+        '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' +
+        '<p>تعداد کل خطوط ترسیم‌شده: ' + annotations.length + '</p>' +
+        '<div class="note"><strong>یادآوری مهم:</strong> این گزارش صرفاً برای ثبت تصویر و ترسیم دستی و آشنایی فرهنگی و سرگرمی تهیه شده است. کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. هیچ نتیجه قطعی یا پزشکی از خطوط دست قابل استنتاج نیست.</div>' +
+        '<div class="small">طراحی و ایده‌پردازی: Mehdi Fatahi<br/>تصویر و گزارش در فضای داخلی همین دستگاه تهیه می‌شوند. برنامه تصویر را خودکار به سرور ارسال نمی‌کند.</div></body></html>';
+      const generated = await Print.printToFileAsync({ html, width: 595, height: 842, margins: { top: 36, right: 36, bottom: 36, left: 36 } });
+      if (!generated?.uri) throw new Error("ساخت فایل PDF ناموفق بود.");
+      const directory = FileSystem.documentDirectory;
+      if (!directory) throw new Error("فضای ذخیره‌سازی در دسترس نیست.");
+      const savedUri = directory + "PalmReport-" + Date.now() + ".pdf";
+      await FileSystem.copyAsync({ from: generated.uri, to: savedUri });
+      const available = await Sharing.isAvailableAsync();
+      if (!available) {
+        setPdfMessage("گزارش ساخته و در فضای داخلی برنامه ذخیره شد، اما اشتراک‌گذاری در این دستگاه در دسترس نیست.");
+      } else {
+        await Sharing.shareAsync(savedUri, { mimeType: "application/pdf", dialogTitle: "گزارش رازهای کف دست" });
+        setPdfMessage("گزارش PDF ساخته شد. یک نسخه نیز در فضای داخلی برنامه ذخیره شده است.");
+      }
+    } catch (error) {
+      setPdfMessage("ساخت گزارش انجام نشد. دوباره تلاش کنید.");
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   const card = (title: string, body: string) => (
     <View style={[styles.card, { backgroundColor: theme.panel }]}>
       <Text style={[styles.cardTitle, { color: theme.accent }]}>{title}</Text>
@@ -265,7 +333,7 @@ export default function App() {
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
       <StatusBar style={themeId === "ivory" ? "dark" : "light"} />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۴٫۰</Text>
+        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۵٫۰</Text>
         <Text style={[styles.title, { color: theme.text }]}>رازهای کف دست</Text>
         <Text style={[styles.subtitle, { color: theme.text }]}>نگاهی فرهنگی و سرگرم‌کننده به نمادهای سنتی کف‌بینی</Text>
 
@@ -351,6 +419,10 @@ export default function App() {
                   <Text style={[styles.body, { color: theme.text }]}>پاک‌کردن همه خطوط</Text>
                 </Pressable>
               </View>
+              <Pressable disabled={pdfBusy} style={[styles.primary, { backgroundColor: theme.accent, opacity: pdfBusy ? 0.6 : 1 }]} onPress={createPdfReport}>
+                <Text style={styles.primaryText}>{pdfBusy ? "در حال تهیه گزارش..." : "ساخت و اشتراک گزارش PDF"}</Text>
+              </Pressable>
+              {!!pdfMessage && <Text style={[styles.hint, { color: theme.text }]}>{pdfMessage}</Text>}
               <Pressable onPress={removeHandImage}>
                 <Text style={[styles.link, { color: theme.accent }]}>حذف تصویر و خطوط ذخیره‌شده</Text>
               </Pressable>
@@ -391,7 +463,7 @@ export default function App() {
 
         {card("درباره برنامه", "طراحی و ایده‌پردازی: Mehdi Fatahi")}
         {card("یادآوری مهم", "کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. مطالب برنامه صرفاً جنبه فرهنگی و سرگرمی دارند.")}
-        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۴٫۰ • بزرگ‌نمایی، جابه‌جایی و اصلاح نقاط خطوط</Text>
+        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۵٫۰ • بزرگ‌نمایی، جابه‌جایی و اصلاح نقاط خطوط</Text>
       </ScrollView>
     </SafeAreaView>
   );

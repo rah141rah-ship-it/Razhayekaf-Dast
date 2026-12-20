@@ -55,6 +55,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          nl = chr(10)
           p = Path("settings.gradle")
           s = p.read_text()
           repositories = """repositories {
@@ -65,11 +66,12 @@ jobs:
           }"""
           if "maven-central.storage-download.googleapis.com" not in s:
               if "pluginManagement {" in s:
-                  s = s.replace("pluginManagement {", "pluginManagement {\n    " + repositories.replace("\n", "\n    "), 1)
+                  insertion = "pluginManagement {" + nl + "    " + repositories.replace(nl, nl + "    ")
+                  s = s.replace("pluginManagement {", insertion, 1)
               else:
-                  s = "pluginManagement {\n    " + repositories.replace("\n", "\n    ") + "\n}\n\n" + s
+                  s = "pluginManagement {" + nl + "    " + repositories.replace(nl, nl + "    ") + nl + "}" + nl + nl + s
               p.write_text(s)
-          print("Maven Central mirror configured in pluginManagement.")
+          print("Maven Central mirror configured.")
           PY
 
       - name: Build debug APK (retry transient repository errors)

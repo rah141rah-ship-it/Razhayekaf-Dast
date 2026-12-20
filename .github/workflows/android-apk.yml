@@ -30,6 +30,16 @@ jobs:
         with:
           node-version: 20
 
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
       - name: Install dependencies
         run: npm install
 
@@ -37,11 +47,47 @@ jobs:
         run: npx expo install --check
 
       - name: Generate Android project
-        run: npx expo prebuild --platform android --non-interactive
+        run: CI=1 npx expo prebuild --platform android
 
-      - name: Build debug APK
+      - name: Add Maven Central mirror
         working-directory: android
-        run: ./gradlew assembleDebug
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("settings.gradle")
+          s = p.read_text()
+          mirror = """pluginManagement {
+              repositories {
+                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                  google()
+                  gradlePluginPortal()
+                  mavenCentral()
+              }
+          }
+
+          """
+          if "maven-central.storage-download.googleapis.com" not in s:
+              p.write_text(mirror + s)
+          print("Maven Central mirror configured in pluginManagement.")
+          PY
+
+      - name: Build debug APK (retry transient repository errors)
+        working-directory: android
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt $attempt of 3"
+            if ./gradlew assembleDebug --no-daemon; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed; waiting before retry in case a Maven repository is rate-limiting requests."
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "Gradle build failed after 3 attempts."
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

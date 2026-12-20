@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, Switch, Image, ActivityIndicator } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Speech from "expo-speech";
@@ -40,6 +40,11 @@ export default function App() {
   const [annotations, setAnnotations] = useState<PalmLine[]>([]);
   const [draftLine, setDraftLine] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const [imageBox, setImageBox] = useState({ width: 0, height: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [navigationMode, setNavigationMode] = useState(false);
+  const [editingEndpoint, setEditingEndpoint] = useState<{ lineId: string; endpoint: "start" | "end" } | null>(null);
+  const gestureRef = useRef<any>(null);
   const theme = themes.find(t => t.id === themeId) || themes[0];
 
   useEffect(() => {
@@ -134,31 +139,107 @@ export default function App() {
     setImageError("");
   };
 
-  const pointFromEvent = (event: any) => ({
-    x: Math.max(0, Math.min(1, event.nativeEvent.locationX / Math.max(1, imageBox.width))),
-    y: Math.max(0, Math.min(1, event.nativeEvent.locationY / Math.max(1, imageBox.height)))
+  const imageOffset = () => ({
+    x: (imageBox.width - imageBox.width * zoom) / 2 + pan.x,
+    y: (imageBox.height - imageBox.height * zoom) / 2 + pan.y
   });
 
+  const pointFromEvent = (event: any) => {
+    const offset = imageOffset();
+    return {
+      x: Math.max(0, Math.min(1, (event.nativeEvent.locationX - offset.x) / Math.max(1, imageBox.width * zoom))),
+      y: Math.max(0, Math.min(1, (event.nativeEvent.locationY - offset.y) / Math.max(1, imageBox.height * zoom)))
+    };
+  };
+
+  const touchDistance = (touches: any[]) => {
+    if (!touches || touches.length < 2) return 0;
+    const dx = touches[0].pageX - touches[1].pageX;
+    const dy = touches[0].pageY - touches[1].pageY;
+    return Math.sqrt(dx * dx + dy * dy);
+  };
+
   const startDrawing = (event: any) => {
+    const touches = event.nativeEvent.touches || [];
+    if (navigationMode) {
+      gestureRef.current = {
+        mode: "navigate",
+        zoom,
+        pan,
+        distance: touchDistance(touches)
+      };
+      return;
+    }
     const p = pointFromEvent(event);
+    const offset = imageOffset();
+    const sx = event.nativeEvent.locationX;
+    const sy = event.nativeEvent.locationY;
+    let nearest: { lineId: string; endpoint: "start" | "end"; distance: number } | null = null;
+    annotations.forEach(line => {
+      (["start", "end"] as const).forEach(endpoint => {
+        const x = offset.x + (endpoint === "start" ? line.x1 : line.x2) * imageBox.width * zoom;
+        const y = offset.y + (endpoint === "start" ? line.y1 : line.y2) * imageBox.height * zoom;
+        const distance = Math.hypot(sx - x, sy - y);
+        if (distance < 26 && (!nearest || distance < nearest.distance)) nearest = { lineId: line.id, endpoint, distance };
+      });
+    });
+    if (nearest) {
+      setEditingEndpoint({ lineId: nearest.lineId, endpoint: nearest.endpoint });
+      gestureRef.current = { mode: "edit", lineId: nearest.lineId, endpoint: nearest.endpoint };
+      return;
+    }
+    setEditingEndpoint(null);
     setDraftLine({ x1: p.x, y1: p.y, x2: p.x, y2: p.y });
+    gestureRef.current = { mode: "draw" };
   };
 
   const moveDrawing = (event: any) => {
-    if (!draftLine) return;
+    const gesture = gestureRef.current;
+    const touches = event.nativeEvent.touches || [];
+    if (gesture?.mode === "navigate") {
+      const distance = touchDistance(touches);
+      if (touches.length >= 2 && distance > 0) {
+        const nextZoom = Math.max(1, Math.min(4, gesture.zoom * distance / Math.max(1, gesture.distance || distance)));
+        setZoom(nextZoom);
+      } else if (touches.length === 1) {
+        const dx = event.nativeEvent.locationX - (gesture.lastX ?? event.nativeEvent.locationX);
+        const dy = event.nativeEvent.locationY - (gesture.lastY ?? event.nativeEvent.locationY);
+        gesture.lastX = event.nativeEvent.locationX;
+        gesture.lastY = event.nativeEvent.locationY;
+        setPan(previous => ({ x: previous.x + dx, y: previous.y + dy }));
+      }
+      return;
+    }
     const p = pointFromEvent(event);
-    setDraftLine({ ...draftLine, x2: p.x, y2: p.y });
+    if (gesture?.mode === "edit" && gesture.lineId) {
+      setAnnotations(previous => previous.map(line => line.id !== gesture.lineId ? line :
+        gesture.endpoint === "start" ? { ...line, x1: p.x, y1: p.y } : { ...line, x2: p.x, y2: p.y }));
+      return;
+    }
+    if (gesture?.mode === "draw" && draftLine) {
+      setDraftLine(previous => previous ? { ...previous, x2: p.x, y2: p.y } : null);
+    }
   };
 
   const finishDrawing = (event: any) => {
-    if (!draftLine) return;
-    const p = pointFromEvent(event);
-    const completed = { ...draftLine, x2: p.x, y2: p.y };
-    const distance = Math.hypot(completed.x2 - completed.x1, completed.y2 - completed.y1);
-    if (distance > 0.012) {
-      setAnnotations(previous => [...previous, { ...completed, id: String(Date.now()), type: activeLine }]);
+    const gesture = gestureRef.current;
+    if (gesture?.mode === "draw" && draftLine) {
+      const p = pointFromEvent(event);
+      const completed = { ...draftLine, x2: p.x, y2: p.y };
+      const distance = Math.hypot(completed.x2 - completed.x1, completed.y2 - completed.y1);
+      if (distance > 0.012) {
+        setAnnotations(previous => [...previous, { ...completed, id: String(Date.now()), type: activeLine }]);
+      }
     }
     setDraftLine(null);
+    setEditingEndpoint(null);
+    gestureRef.current = null;
+  };
+
+  const changeZoom = (delta: number) => setZoom(value => Math.max(1, Math.min(4, Number((value + delta).toFixed(2)))));
+  const resetView = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
   };
 
   const undoLine = () => setAnnotations(previous => previous.slice(0, -1));
@@ -184,7 +265,7 @@ export default function App() {
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
       <StatusBar style={themeId === "ivory" ? "dark" : "light"} />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۳٫۰</Text>
+        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۴٫۰</Text>
         <Text style={[styles.title, { color: theme.text }]}>رازهای کف دست</Text>
         <Text style={[styles.subtitle, { color: theme.text }]}>نگاهی فرهنگی و سرگرم‌کننده به نمادهای سنتی کف‌بینی</Text>
 
@@ -211,27 +292,49 @@ export default function App() {
                 onResponderGrant={startDrawing}
                 onResponderMove={moveDrawing}
                 onResponderRelease={finishDrawing}
-                onResponderTerminate={() => setDraftLine(null)}
+                onResponderTerminate={() => { setDraftLine(null); setEditingEndpoint(null); gestureRef.current = null; }}
               >
-                <Image source={{ uri: handImage }} style={styles.preview} resizeMode="cover" />
+                <View pointerEvents="none" style={{ position: "absolute", width: imageBox.width * zoom, height: imageBox.height * zoom, left: imageOffset().x, top: imageOffset().y }}>
+                <Image source={{ uri: handImage }} style={{ width: "100%", height: "100%" }} resizeMode="stretch" />
                 {imageBox.width > 0 && imageBox.height > 0 && (
-                  <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={imageBox.width} height={imageBox.height}>
+                  <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={imageBox.width * zoom} height={imageBox.height * zoom}>
                     {annotations.map(line => {
                       const info = lineTypes.find(item => item.id === line.type);
                       return (
                         <React.Fragment key={line.id}>
-                          <Line x1={line.x1 * imageBox.width} y1={line.y1 * imageBox.height} x2={line.x2 * imageBox.width} y2={line.y2 * imageBox.height} stroke={info?.color || "#FFFFFF"} strokeWidth="4" strokeLinecap="round" />
-                          <Circle cx={line.x1 * imageBox.width} cy={line.y1 * imageBox.height} r="5" fill={info?.color || "#FFFFFF"} />
-                          <Circle cx={line.x2 * imageBox.width} cy={line.y2 * imageBox.height} r="5" fill={info?.color || "#FFFFFF"} />
-                          <SvgText x={(line.x1 + line.x2) * imageBox.width / 2} y={(line.y1 + line.y2) * imageBox.height / 2 - 8} fill={info?.color || "#FFFFFF"} fontSize="12" fontWeight="bold">{info?.name || ""}</SvgText>
+                          <Line x1={line.x1 * imageBox.width * zoom} y1={line.y1 * imageBox.height * zoom} x2={line.x2 * imageBox.width * zoom} y2={line.y2 * imageBox.height * zoom} stroke={info?.color || "#FFFFFF"} strokeWidth="4" strokeLinecap="round" />
+                          <Circle cx={line.x1 * imageBox.width * zoom} cy={line.y1 * imageBox.height * zoom} r="5" fill={info?.color || "#FFFFFF"} />
+                          <Circle cx={line.x2 * imageBox.width * zoom} cy={line.y2 * imageBox.height * zoom} r="5" fill={info?.color || "#FFFFFF"} />
+                          <SvgText x={(line.x1 + line.x2) * imageBox.width * zoom / 2} y={(line.y1 + line.y2) * imageBox.height * zoom / 2 - 8} fill={info?.color || "#FFFFFF"} fontSize="12" fontWeight="bold">{info?.name || ""}</SvgText>
                         </React.Fragment>
                       );
                     })}
-                    {draftLine && <Line x1={draftLine.x1 * imageBox.width} y1={draftLine.y1 * imageBox.height} x2={draftLine.x2 * imageBox.width} y2={draftLine.y2 * imageBox.height} stroke={currentLineColor} strokeWidth="4" strokeDasharray="7 5" strokeLinecap="round" />}
+                    {draftLine && <Line x1={draftLine.x1 * imageBox.width * zoom} y1={draftLine.y1 * imageBox.height * zoom} x2={draftLine.x2 * imageBox.width * zoom} y2={draftLine.y2 * imageBox.height * zoom} stroke={currentLineColor} strokeWidth="4" strokeDasharray="7 5" strokeLinecap="round" />}
                   </Svg>
                 )}
+                </View>
               </View>
-              <Text style={[styles.body, { color: theme.text }]}>برای رسم هر خط، انگشت را از نقطه شروع تا نقطه پایان روی تصویر بکشید.</Text>
+              <View style={styles.actionRow}>
+                <Pressable onPress={() => setNavigationMode(false)} style={[styles.smallButton, { backgroundColor: !navigationMode ? theme.accent : theme.panel, borderWidth: 1, borderColor: theme.accent }]}>
+                  <Text style={[styles.body, { color: !navigationMode ? "#171717" : theme.text }]}>حالت ترسیم و اصلاح</Text>
+                </Pressable>
+                <Pressable onPress={() => setNavigationMode(true)} style={[styles.smallButton, { backgroundColor: navigationMode ? theme.accent : theme.panel, borderWidth: 1, borderColor: theme.accent }]}>
+                  <Text style={[styles.body, { color: navigationMode ? "#171717" : theme.text }]}>حالت جابه‌جایی و بزرگ‌نمایی</Text>
+                </Pressable>
+              </View>
+              <View style={styles.actionRow}>
+                <Pressable onPress={() => changeZoom(-0.25)} disabled={zoom <= 1} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent, opacity: zoom <= 1 ? 0.4 : 1 }]}>
+                  <Text style={[styles.body, { color: theme.text }]}>− کوچک‌نمایی</Text>
+                </Pressable>
+                <Pressable onPress={() => changeZoom(0.25)} disabled={zoom >= 4} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent, opacity: zoom >= 4 ? 0.4 : 1 }]}>
+                  <Text style={[styles.body, { color: theme.text }]}>+ بزرگ‌نمایی</Text>
+                </Pressable>
+                <Pressable onPress={resetView} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent }]}>
+                  <Text style={[styles.body, { color: theme.text }]}>بازنشانی</Text>
+                </Pressable>
+              </View>
+              <Text style={[styles.hint, { color: theme.text }]}>بزرگ‌نمایی: {Math.round(zoom * 100)}٪ • در حالت جابه‌جایی، یک انگشت تصویر را حرکت می‌دهد و دو انگشت بزرگ‌نمایی می‌کنند.</Text>
+              <Text style={[styles.body, { color: theme.text }]}>{navigationMode ? "حالت جابه‌جایی فعال است." : "برای اصلاح دقیق، در حالت ترسیم یکی از دو سر خط را لمس و جابه‌جا کنید؛ برای افزودن خط جدید از بخش خالی تصویر بکشید."}</Text>
               <View style={styles.toolGrid}>
                 {lineTypes.map(item => (
                   <Pressable key={item.id} onPress={() => setActiveLine(item.id)} style={[styles.toolButton, { borderColor: item.color, backgroundColor: activeLine === item.id ? item.color : theme.bg }]}>
@@ -288,7 +391,7 @@ export default function App() {
 
         {card("درباره برنامه", "طراحی و ایده‌پردازی: Mehdi Fatahi")}
         {card("یادآوری مهم", "کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. مطالب برنامه صرفاً جنبه فرهنگی و سرگرمی دارند.")}
-        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۳٫۰ • ترسیم دستی و ذخیره محلی خطوط</Text>
+        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۴٫۰ • بزرگ‌نمایی، جابه‌جایی و اصلاح نقاط خطوط</Text>
       </ScrollView>
     </SafeAreaView>
   );

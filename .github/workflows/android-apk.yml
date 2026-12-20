@@ -57,18 +57,18 @@ jobs:
           from pathlib import Path
           p = Path("settings.gradle")
           s = p.read_text()
-          mirror = """pluginManagement {
-              repositories {
-                  maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
-                  google()
-                  gradlePluginPortal()
-                  mavenCentral()
-              }
-          }
-
-          """
+          repositories = """repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+              google()
+              gradlePluginPortal()
+              mavenCentral()
+          }"""
           if "maven-central.storage-download.googleapis.com" not in s:
-              p.write_text(mirror + s)
+              if "pluginManagement {" in s:
+                  s = s.replace("pluginManagement {", "pluginManagement {\\n    " + repositories.replace("\\n", "\\n    "), 1)
+              else:
+                  s = "pluginManagement {\\n    " + repositories.replace("\\n", "\\n    ") + "\\n}\\n\\n" + s
+              p.write_text(s)
           print("Maven Central mirror configured in pluginManagement.")
           PY
 

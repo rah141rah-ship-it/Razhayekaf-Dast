@@ -71,6 +71,7 @@ export default function App() {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [navigationMode, setNavigationMode] = useState(false);
   const [editingEndpoint, setEditingEndpoint] = useState<{ lineId: string; endpoint: "start" | "end" } | null>(null);
+  const aiTargetRef = useRef<{ uri: string; hand: "right" | "left" } | null>(null);
   const gestureRef = useRef<any>(null);
   const theme = themes.find(t => t.id === themeId) || themes[0];
 
@@ -140,6 +141,7 @@ export default function App() {
   };
 
   const selectHandImage = async (fromCamera: boolean) => {
+    aiTargetRef.current = null;
     setImageError("");
     try {
       const permission = fromCamera
@@ -181,6 +183,7 @@ export default function App() {
   };
 
   const removeHandImage = async () => {
+    aiTargetRef.current = null;
     if (handImage && FileSystem.documentDirectory && handImage.startsWith(FileSystem.documentDirectory)) {
       await FileSystem.deleteAsync(handImage, { idempotent: true }).catch(() => undefined);
     }
@@ -196,6 +199,7 @@ export default function App() {
 
   const switchHand = async (nextHand: "right" | "left") => {
     if (nextHand === activeHand) return;
+    aiTargetRef.current = null;
     try {
       if (handImage) await AsyncStorage.setItem(imageKey(activeHand), handImage);
       await AsyncStorage.setItem(linesKey(activeHand), JSON.stringify(annotations));
@@ -363,17 +367,24 @@ export default function App() {
 
   const runAutoDetection = async () => {
     if (!handImage || aiBusy) return;
+    const target = { uri: handImage, hand: activeHand };
+    aiTargetRef.current = target;
     setAiBusy(true);
     setAiProgress(0);
     setAiMessage("آماده‌سازی مدل و تصویر برای پردازش محلی...");
     try {
-      const paths = await detectPalmLines(handImage, activeHand, progress => setAiProgress(progress));
+      const paths = await detectPalmLines(target.uri, target.hand, progress => setAiProgress(progress));
+      const stillCurrent = aiTargetRef.current?.uri === target.uri && aiTargetRef.current?.hand === target.hand;
+      if (!stillCurrent) return;
       setAutoPaths(paths);
       const found = [paths.heart, paths.head, paths.life].filter(path => path.length > 0).length;
       setAiMessage(found > 0 ? "پردازش تمام شد. خطوط احتمالی با رنگ‌های قرمز، آبی و سبز روی تصویر نمایش داده شدند؛ نتیجه را با دقت بازبینی و در صورت نیاز دستی اصلاح کنید." : "مدل نتوانست خطوط قابل‌نمایشی پیدا کند. نور، وضوح و زاویه تصویر را تغییر دهید و دوباره تلاش کنید.");
     } catch (error) {
-      setAiMessage(error instanceof Error ? error.message : "تشخیص خودکار انجام نشد. تصویر دیگری امتحان کنید.");
+      if (aiTargetRef.current?.uri === target.uri && aiTargetRef.current?.hand === target.hand) {
+        setAiMessage(error instanceof Error ? error.message : "تشخیص خودکار انجام نشد. تصویر دیگری امتحان کنید.");
+      }
     } finally {
+      if (aiTargetRef.current?.uri === target.uri && aiTargetRef.current?.hand === target.hand) aiTargetRef.current = null;
       setAiBusy(false);
       setAiProgress(0);
     }

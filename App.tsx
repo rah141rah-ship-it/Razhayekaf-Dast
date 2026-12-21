@@ -660,7 +660,7 @@ export default function App() {
 
         {card("درباره برنامه", "طراحی و ایده‌پردازی: Mehdi Fatahi")}
         {card("یادآوری مهم", "کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. مطالب برنامه صرفاً جنبه فرهنگی و سرگرمی دارند.")}
-        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۸٫۰ • مقایسه تصویری دو دست و گزارش کامل‌تر</Text>
+        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۹٫۰ • تشخیص خودکار آفلاین و مقایسه تصویری</Text>
       </ScrollView>
     </SafeAreaView>
   );

@@ -45,6 +45,8 @@ export default function App() {
   const [speechVoices, setSpeechVoices] = useState<any[]>([]);
   const [selectedVoice, setSelectedVoice] = useState<string | undefined>();
   const [comparisonCounts, setComparisonCounts] = useState<Record<LineType, number>>({ heart: 0, head: 0, life: 0, fate: 0 });
+  const [comparisonImage, setComparisonImage] = useState<string | null>(null);
+  const [comparisonLines, setComparisonLines] = useState<PalmLine[]>([]);
   const [settings, setSettings] = useState(false);
   const [handImage, setHandImage] = useState<string | null>(null);
   const [activeHand, setActiveHand] = useState<"right" | "left">("right");
@@ -184,15 +186,39 @@ export default function App() {
     } catch { setImageError("تعویض دست انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید."); }
   };
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(linesKey(activeHand === "right" ? "left" : "right"));
-        const other: PalmLine[] = raw ? JSON.parse(raw) : [];
+        const otherHand = activeHand === "right" ? "left" : "right";
+        const [rawImage, rawLines] = await Promise.all([AsyncStorage.getItem(imageKey(otherHand)), AsyncStorage.getItem(linesKey(otherHand))]);
+        let validImage: string | null = null;
+        if (rawImage) {
+          const info = await FileSystem.getInfoAsync(rawImage);
+          if (info.exists) validImage = rawImage;
+          else await AsyncStorage.removeItem(imageKey(otherHand));
+        }
+        let other: PalmLine[] = [];
+        try {
+          const parsed = rawLines ? JSON.parse(rawLines) : [];
+          if (Array.isArray(parsed)) other = parsed.filter(line => line && ["heart", "head", "life", "fate"].includes(line.type));
+        } catch { await AsyncStorage.removeItem(linesKey(otherHand)); }
         const counts: Record<LineType, number> = { heart: 0, head: 0, life: 0, fate: 0 };
-        other.forEach(line => { if (counts[line.type] !== undefined) counts[line.type] += 1; });
-        setComparisonCounts(counts);
-      } catch { setComparisonCounts({ heart: 0, head: 0, life: 0, fate: 0 }); }
+        other.forEach(line => { counts[line.type] += 1; });
+        if (!cancelled) {
+          setComparisonImage(validImage);
+          setComparisonLines(other);
+          setComparisonCounts(counts);
+          setHandCounts(previous => ({ ...previous, [otherHand]: other.length }));
+        }
+      } catch {
+        if (!cancelled) {
+          setComparisonImage(null);
+          setComparisonLines([]);
+          setComparisonCounts({ heart: 0, head: 0, life: 0, fate: 0 });
+        }
+      }
     })();
+    return () => { cancelled = true; };
   }, [activeHand, annotations]);
   const lineCount = (type: LineType) => annotations.filter(line => line.type === type).length;
 
@@ -409,9 +435,21 @@ export default function App() {
           <Text style={[styles.hint, { color: theme.text }]}>این‌ها باورهای سنتی‌اند و تشخیص علمی یا پیش‌بینی آینده نیستند.</Text>
         </View>
         <View style={[styles.card, { backgroundColor: theme.panel }]}>
-          <Text style={[styles.cardTitle, { color: theme.accent }]}>مقایسه ثبت دو دست</Text>
+          <Text style={[styles.cardTitle, { color: theme.accent }]}>مقایسه تصویری دو دست</Text>
+          <View style={styles.compareRow}>
+            <View style={styles.compareColumn}>
+              <Text style={[styles.compareTitle, { color: theme.text }]}>{activeHand === "right" ? "دست راست (فعال)" : "دست چپ (فعال)"}</Text>
+              {handImage ? <View style={styles.compareImageFrame}><Image source={{ uri: handImage }} style={styles.compareImage} resizeMode="contain" /><Svg pointerEvents="none" style={StyleSheet.absoluteFill} viewBox="0 0 100 125" preserveAspectRatio="none">{annotations.map(line => { const info = lineTypes.find(item => item.id === line.type); return <Line key={line.id} x1={line.x1 * 100} y1={line.y1 * 125} x2={line.x2 * 100} y2={line.y2 * 125} stroke={info?.color || "#FFFFFF"} strokeWidth="1.8" strokeLinecap="round" />; })}</Svg></View> : <View style={[styles.compareImageFrame, styles.compareEmpty]}><Text style={[styles.hint, { color: theme.text }]}>تصویری ثبت نشده</Text></View>}
+              <Text style={[styles.hint, { color: theme.text }]}>{annotations.length} خط ترسیم‌شده</Text>
+            </View>
+            <View style={styles.compareColumn}>
+              <Text style={[styles.compareTitle, { color: theme.text }]}>{activeHand === "right" ? "دست چپ" : "دست راست"}</Text>
+              {comparisonImage ? <View style={styles.compareImageFrame}><Image source={{ uri: comparisonImage }} style={styles.compareImage} resizeMode="contain" /><Svg pointerEvents="none" style={StyleSheet.absoluteFill} viewBox="0 0 100 125" preserveAspectRatio="none">{comparisonLines.map(line => { const info = lineTypes.find(item => item.id === line.type); return <Line key={line.id} x1={line.x1 * 100} y1={line.y1 * 125} x2={line.x2 * 100} y2={line.y2 * 125} stroke={info?.color || "#FFFFFF"} strokeWidth="1.8" strokeLinecap="round" />; })}</Svg></View> : <View style={[styles.compareImageFrame, styles.compareEmpty]}><Text style={[styles.hint, { color: theme.text }]}>تصویری ثبت نشده</Text></View>}
+              <Text style={[styles.hint, { color: theme.text }]}>{comparisonLines.length} خط ترسیم‌شده</Text>
+            </View>
+          </View>
           {lineTypes.map(item => <Text key={item.id} style={[styles.body, { color: theme.text }]}>{item.name}: دست فعال {lineCount(item.id)} • دست مقابل {comparisonCounts[item.id]}</Text>)}
-          <Text style={[styles.hint, { color: theme.text }]}>این بخش فقط تعداد ترسیم‌های ثبت‌شده را مقایسه می‌کند.</Text>
+          <Text style={[styles.hint, { color: theme.text }]}>تصاویر و خطوط ثبت‌شده کنار هم نمایش داده می‌شوند. این مقایسه صرفاً بصری و برای ثبت شخصی است و مبنای تشخیص علمی یا پیش‌بینی نیست.</Text>
         </View>
         <View style={[styles.hero, { borderColor: theme.accent }]}>
           <Text style={[styles.heroMark, { color: theme.accent }]}>✧</Text>
@@ -576,6 +614,12 @@ const styles = StyleSheet.create({
   previewWrap: { width: "100%", alignItems: "center", gap: 10 },
   imageStage: { width: "100%", aspectRatio: 4 / 5, borderRadius: 14, overflow: "hidden", backgroundColor: "#00000022" },
   preview: { width: "100%", height: "100%" },
+  compareRow: { flexDirection: "row", gap: 10, width: "100%" },
+  compareColumn: { flex: 1, minWidth: 0, gap: 6, alignItems: "center" },
+  compareTitle: { fontSize: 12, fontWeight: "700", textAlign: "center" },
+  compareImageFrame: { width: "100%", aspectRatio: 4 / 5, borderRadius: 10, overflow: "hidden", backgroundColor: "#00000022", position: "relative" },
+  compareImage: { width: "100%", height: "100%" },
+  compareEmpty: { alignItems: "center", justifyContent: "center", padding: 6 },
   hint: { opacity: 0.78, fontSize: 13, textAlign: "center", lineHeight: 22 },
   error: { color: "#FF7777", fontSize: 13, textAlign: "center" },
   themeRow: { borderWidth: 1, borderRadius: 12, padding: 13, marginTop: 8, flexDirection: "row", justifyContent: "space-between" },

@@ -30,10 +30,21 @@ type PalmLine = { id: string; type: LineType; x1: number; y1: number; x2: number
 
 const imageKey = (hand: "right" | "left") => "saved-palm-image-" + hand;
 const linesKey = (hand: "right" | "left") => "saved-palm-lines-" + hand;
+const traditionalMeanings: Record<LineType, string> = {
+heart: "در تعبیرهای سنتی، خط قلب نمادی برای موضوعات عاطفی دانسته می‌شود؛ این برداشت فرهنگی است و درباره روابط یا آینده نتیجه قطعی نمی‌دهد.",
+head: "در روایت‌های سنتی، خط سر را به شیوه فکر کردن و تصمیم‌گیری نسبت می‌دهند؛ این معنا پشتوانه تشخیصی یا علمی ندارد.",
+life: "در باورهای قدیمی، خط زندگی نمادی از سرزندگی و تجربه‌هاست؛ طول یا شکل آن طول عمر یا وضعیت سلامت را مشخص نمی‌کند.",
+fate: "در تعبیر سنتی، خط سرنوشت را به مسیر شغلی و مسئولیت‌ها پیوند می‌دهند؛ وجود یا نبود آن آینده را پیش‌بینی نمی‌کند."
+};
 
 export default function App() {
   const [themeId, setThemeId] = useState("emerald");
   const [speechOn, setSpeechOn] = useState(true);
+  const [speechRate, setSpeechRate] = useState(0.78);
+  const [speechPitch, setSpeechPitch] = useState(0.78);
+  const [speechVoices, setSpeechVoices] = useState<any[]>([]);
+  const [selectedVoice, setSelectedVoice] = useState<string | undefined>();
+  const [comparisonCounts, setComparisonCounts] = useState<Record<LineType, number>>({ heart: 0, head: 0, life: 0, fate: 0 });
   const [settings, setSettings] = useState(false);
   const [handImage, setHandImage] = useState<string | null>(null);
   const [activeHand, setActiveHand] = useState<"right" | "left">("right");
@@ -65,6 +76,14 @@ export default function App() {
         if (savedTheme && themes.some(t => t.id === savedTheme)) setThemeId(savedTheme);
         if (savedSpeech === "false") setSpeechOn(false);
         if (savedSpeech === "true") setSpeechOn(true);
+        const [savedRate, savedPitch, savedVoice] = await Promise.all([AsyncStorage.getItem("speech-rate"), AsyncStorage.getItem("speech-pitch"), AsyncStorage.getItem("speech-voice")]);
+        if (savedRate) setSpeechRate(Math.max(0.55, Math.min(1.05, Number(savedRate) || 0.78)));
+        if (savedPitch) setSpeechPitch(Math.max(0.65, Math.min(1.15, Number(savedPitch) || 0.78)));
+        if (savedVoice) setSelectedVoice(savedVoice);
+        const voices = await Speech.getAvailableVoicesAsync().catch(() => []);
+        const faVoices = voices.filter((v: any) => String(v.language || "").toLowerCase().startsWith("fa"));
+        setSpeechVoices(faVoices.length ? faVoices : voices.slice(0, 12));
+        if (!savedVoice && faVoices.length) setSelectedVoice(faVoices[0].identifier);
         if (savedImage) {
           const info = await FileSystem.getInfoAsync(savedImage);
           if (info.exists) {
@@ -95,7 +114,7 @@ export default function App() {
   const speak = (message: string) => {
     if (!speechOn) return;
     Speech.stop();
-    Speech.speak(message, { language: "fa-IR", rate: 0.82, pitch: 0.82 });
+    Speech.speak(message, { language: "fa-IR", rate: speechRate, pitch: speechPitch, voice: selectedVoice });
   };
 
   const selectHandImage = async (fromCamera: boolean) => {
@@ -164,6 +183,19 @@ export default function App() {
       setDraftLine(null); setPdfMessage(""); setImageError(""); setZoom(1); setPan({ x: 0, y: 0 });
     } catch { setImageError("تعویض دست انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید."); }
   };
+  useEffect(() => {
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(linesKey(activeHand === "right" ? "left" : "right"));
+        const other: PalmLine[] = raw ? JSON.parse(raw) : [];
+        const counts: Record<LineType, number> = { heart: 0, head: 0, life: 0, fate: 0 };
+        other.forEach(line => { if (counts[line.type] !== undefined) counts[line.type] += 1; });
+        setComparisonCounts(counts);
+      } catch { setComparisonCounts({ heart: 0, head: 0, life: 0, fate: 0 }); }
+    })();
+  }, [activeHand, annotations]);
+  const lineCount = (type: LineType) => annotations.filter(line => line.type === type).length;
+
   const imageOffset = () => ({
     x: (imageBox.width - imageBox.width * zoom) / 2 + pan.x,
     y: (imageBox.height - imageBox.height * zoom) / 2 + pan.y
@@ -308,6 +340,8 @@ export default function App() {
         return '<div class="legend"><span class="dot" style="background:' + item.color + '"></span><span>' + item.name + ' : ' + count + '</span></div>';
       }).join("");
       const dateText = new Date().toLocaleDateString("fa-IR");
+      const handLabel = activeHand === "right" ? "دست راست" : "دست چپ";
+      const pdfInterpretations = lineTypes.map(item => '<p><strong>' + item.name + ':</strong> ' + (annotations.some(line => line.type === item.id) ? traditionalMeanings[item.id] : "برای این خط موردی ثبت نشده است.") + '</p>').join("");
       const html = '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><style>' +
         '@page{size:A4;margin:18mm}body{font-family:Tahoma,Arial,sans-serif;color:#242424;direction:rtl;text-align:right;font-size:12px;line-height:1.9}' +
         'h1{font-size:24px;color:' + theme.accent + ';margin:0 0 4px}h2{font-size:15px;margin:18px 0 8px;color:#333}' +
@@ -315,9 +349,9 @@ export default function App() {
         '.photo img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}.overlay{position:absolute;inset:0;width:100%;height:100%}' +
         '.legend-wrap{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.legend{display:flex;align-items:center;gap:6px;min-width:42%}.dot{display:inline-block;width:10px;height:10px;border-radius:50%}' +
         '.note{background:#f3f1eb;border-right:4px solid ' + theme.accent + ';padding:10px;margin-top:16px}.small{font-size:10px;color:#666;margin-top:18px}' +
-        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | نسخه برنامه: ۰٫۶٫۰</div>' +
+        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | فضای کاری: ' + handLabel + ' | نسخه برنامه: ۰٫۷٫۰</div>' +
         '<h2>تصویر و خطوط ثبت‌شده</h2><div class="photo"><img src="data:image/jpeg;base64,' + base64 + '"/><svg class="overlay" viewBox="0 0 1000 1250" preserveAspectRatio="none">' + svgLines + '</svg></div>' +
-        '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' +
+        '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' + '<h2>برداشت‌های سنتی (فرهنگی و سرگرمی)</h2>' + pdfInterpretations +
         '<p>تعداد کل خطوط ترسیم‌شده: ' + annotations.length + '</p>' +
         '<div class="note"><strong>یادآوری مهم:</strong> این گزارش صرفاً برای ثبت تصویر و ترسیم دستی و آشنایی فرهنگی و سرگرمی تهیه شده است. کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. هیچ نتیجه قطعی یا پزشکی از خطوط دست قابل استنتاج نیست.</div>' +
         '<div class="small">طراحی و ایده‌پردازی: Mehdi Fatahi<br/>تصویر و گزارش در فضای داخلی همین دستگاه تهیه می‌شوند. برنامه تصویر را خودکار به سرور ارسال نمی‌کند.</div></body></html>';
@@ -369,6 +403,16 @@ export default function App() {
 
         <View style={styles.actionRow}><Pressable onPress={() => switchHand("right")} style={[styles.smallButton, { backgroundColor: activeHand === "right" ? theme.accent : theme.panel }]}><Text style={styles.body}>دست راست</Text></Pressable><Pressable onPress={() => switchHand("left")} style={[styles.smallButton, { backgroundColor: activeHand === "left" ? theme.accent : theme.panel }]}><Text style={styles.body}>دست چپ</Text></Pressable></View>
         <Text style={[styles.hint, { color: theme.text }]}>راست: {handCounts.right} خط ثبت‌شده • چپ: {handCounts.left} خط ثبت‌شده</Text>
+        <View style={[styles.card, { backgroundColor: theme.panel }]}>
+          <Text style={[styles.cardTitle, { color: theme.accent }]}>برداشت‌های سنتی خطوط دست فعال</Text>
+          {lineTypes.map(item => <View key={item.id} style={{ gap: 4, marginBottom: 8 }}><Text style={{ color: item.color, fontWeight: "700", textAlign: "right" }}>{item.name} • {lineCount(item.id)} مورد</Text><Text style={[styles.body, { color: theme.text }]}>{traditionalMeanings[item.id]}</Text></View>)}
+          <Text style={[styles.hint, { color: theme.text }]}>این‌ها باورهای سنتی‌اند و تشخیص علمی یا پیش‌بینی آینده نیستند.</Text>
+        </View>
+        <View style={[styles.card, { backgroundColor: theme.panel }]}>
+          <Text style={[styles.cardTitle, { color: theme.accent }]}>مقایسه ثبت دو دست</Text>
+          {lineTypes.map(item => <Text key={item.id} style={[styles.body, { color: theme.text }]}>{item.name}: دست فعال {lineCount(item.id)} • دست مقابل {comparisonCounts[item.id]}</Text>)}
+          <Text style={[styles.hint, { color: theme.text }]}>این بخش فقط تعداد ترسیم‌های ثبت‌شده را مقایسه می‌کند.</Text>
+        </View>
         <View style={[styles.hero, { borderColor: theme.accent }]}>
           <Text style={[styles.heroMark, { color: theme.accent }]}>✧</Text>
           <Text style={[styles.heroTitle, { color: theme.text }]}>ثبت تصویر کف دست</Text>
@@ -486,6 +530,14 @@ export default function App() {
                 AsyncStorage.setItem("speech-enabled", String(value)).catch(() => undefined);
               }} />
             </View>
+            <View style={styles.switchRow}><Text style={[styles.body, { color: theme.text }]}>سرعت گفتار: {speechRate.toFixed(2)}</Text><View style={styles.actionRow}>
+              <Pressable style={[styles.smallButton, { backgroundColor: theme.bg }]} onPress={() => { const v = Math.max(0.55, Number((speechRate - 0.05).toFixed(2))); setSpeechRate(v); AsyncStorage.setItem("speech-rate", String(v)); }}><Text style={[styles.body, { color: theme.text }]}>−</Text></Pressable>
+              <Pressable style={[styles.smallButton, { backgroundColor: theme.bg }]} onPress={() => { const v = Math.min(1.05, Number((speechRate + 0.05).toFixed(2))); setSpeechRate(v); AsyncStorage.setItem("speech-rate", String(v)); }}><Text style={[styles.body, { color: theme.text }]}>+</Text></Pressable></View></View>
+            <View style={styles.switchRow}><Text style={[styles.body, { color: theme.text }]}>زیر و بمی صدا: {speechPitch.toFixed(2)}</Text><View style={styles.actionRow}>
+              <Pressable style={[styles.smallButton, { backgroundColor: theme.bg }]} onPress={() => { const v = Math.max(0.65, Number((speechPitch - 0.05).toFixed(2))); setSpeechPitch(v); AsyncStorage.setItem("speech-pitch", String(v)); }}><Text style={[styles.body, { color: theme.text }]}>−</Text></Pressable>
+              <Pressable style={[styles.smallButton, { backgroundColor: theme.bg }]} onPress={() => { const v = Math.min(1.15, Number((speechPitch + 0.05).toFixed(2))); setSpeechPitch(v); AsyncStorage.setItem("speech-pitch", String(v)); }}><Text style={[styles.body, { color: theme.text }]}>+</Text></Pressable></View></View>
+            <Text style={[styles.hint, { color: theme.text }]}>صداهای موجود روی دستگاه:</Text>
+            {speechVoices.map((voice: any) => <Pressable key={voice.identifier} onPress={() => { setSelectedVoice(voice.identifier); AsyncStorage.setItem("speech-voice", voice.identifier); }} style={[styles.themeRow, { borderColor: theme.accent, backgroundColor: theme.bg }]}><Text style={{ color: theme.text, flex: 1 }}>{voice.name || voice.identifier} ({voice.language})</Text><Text style={{ color: theme.accent }}>{selectedVoice === voice.identifier ? "✓ انتخاب شده" : "انتخاب"}</Text></Pressable>)}
             <Pressable onPress={() => speak("به برنامه رازهای کف دست خوش آمدید. این برنامه برای آشنایی فرهنگی و سرگرمی طراحی شده است.")}>
               <Text style={[styles.link, { color: theme.accent }]}>پخش نمونه صدا</Text>
             </Pressable>
@@ -498,7 +550,7 @@ export default function App() {
 
         {card("درباره برنامه", "طراحی و ایده‌پردازی: Mehdi Fatahi")}
         {card("یادآوری مهم", "کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. مطالب برنامه صرفاً جنبه فرهنگی و سرگرمی دارند.")}
-        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۵٫۰ • بزرگ‌نمایی، جابه‌جایی و اصلاح نقاط خطوط</Text>
+        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۷٫۰ • تفسیر سنتی، مقایسه ثبت‌ها و تنظیمات پیشرفته گفتار</Text>
       </ScrollView>
     </SafeAreaView>
   );

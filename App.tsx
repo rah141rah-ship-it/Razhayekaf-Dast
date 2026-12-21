@@ -389,7 +389,7 @@ export default function App() {
         '.photo img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}.overlay{position:absolute;inset:0;width:100%;height:100%}' +
         '.legend-wrap{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.legend{display:flex;align-items:center;gap:6px;min-width:42%}.dot{display:inline-block;width:10px;height:10px;border-radius:50%}' +
         '.note{background:#f3f1eb;border-right:4px solid ' + theme.accent + ';padding:10px;margin-top:16px}.small{font-size:10px;color:#666;margin-top:18px}' +
-        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | فضای کاری: ' + handLabel + ' | نسخه برنامه: ۰٫۷٫۰</div>' +
+        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | فضای کاری: ' + handLabel + ' | نسخه برنامه: ۰٫۸٫۰</div>' +
         '<h2>تصویر و خطوط ثبت‌شده</h2><div class="photo"><img src="data:image/jpeg;base64,' + base64 + '"/><svg class="overlay" viewBox="0 0 1000 1250" preserveAspectRatio="none">' + svgLines + '</svg></div>' +
         '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' + '<h2>برداشت‌های سنتی (فرهنگی و سرگرمی)</h2>' + pdfInterpretations +
         '<h2>مقایسه تعداد ترسیم‌های دو دست</h2>' + pdfComparison +

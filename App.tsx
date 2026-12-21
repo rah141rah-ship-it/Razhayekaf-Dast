@@ -368,6 +368,7 @@ export default function App() {
         <Text style={[styles.subtitle, { color: theme.text }]}>نگاهی فرهنگی و سرگرم‌کننده به نمادهای سنتی کف‌بینی</Text>
 
         <View style={styles.actionRow}><Pressable onPress={() => switchHand("right")} style={[styles.smallButton, { backgroundColor: activeHand === "right" ? theme.accent : theme.panel }]}><Text style={styles.body}>دست راست</Text></Pressable><Pressable onPress={() => switchHand("left")} style={[styles.smallButton, { backgroundColor: activeHand === "left" ? theme.accent : theme.panel }]}><Text style={styles.body}>دست چپ</Text></Pressable></View>
+        <Text style={[styles.hint, { color: theme.text }]}>راست: {handCounts.right} خط ثبت‌شده • چپ: {handCounts.left} خط ثبت‌شده</Text>
         <View style={[styles.hero, { borderColor: theme.accent }]}>
           <Text style={[styles.heroMark, { color: theme.accent }]}>✧</Text>
           <Text style={[styles.heroTitle, { color: theme.text }]}>ثبت تصویر کف دست</Text>

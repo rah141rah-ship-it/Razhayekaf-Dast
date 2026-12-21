@@ -525,7 +525,7 @@ export default function App() {
         <View style={[styles.hero, { borderColor: theme.accent }]}>
           <Text style={[styles.heroMark, { color: theme.accent }]}>✧</Text>
           <Text style={[styles.heroTitle, { color: theme.text }]}>ثبت تصویر کف دست</Text>
-          <Text style={[styles.body, { color: theme.text }]}>تصویر را با دوربین ثبت کنید یا از گالری انتخاب کنید. هنگام برش، قاب مربعی را طوری تنظیم کنید که تمام کف دست از چین مچ تا زیر انگشتان، نزدیک و واضح دیده شود. فایل فقط در همین دستگاه ذخیره می‌شود و به سرور ارسال نمی‌شود.</Text>
+          <Text style={[styles.body, { color: theme.text }]}>تصویر را با دوربین ثبت کنید یا از گالری انتخاب کنید. هنگام برش، قاب مربعی را طوری تنظیم کنید که تمام کف دست از چین مچ تا زیر انگشتان، نزدیک و واضح دیده شود. فایل فقط در همین دستگاه ذخیره می‌شود و به سرور ارسال نمی‌شود. نور یکنواخت، دست ثابت و پس‌زمینه ساده به تشخیص بهتر کمک می‌کند.</Text>
           <View style={styles.actionRow}>
             <Pressable style={[styles.smallButton, { backgroundColor: theme.accent }]} onPress={() => selectHandImage(true)} disabled={imageBusy}>
               <Text style={styles.smallButtonText}>باز کردن دوربین</Text>

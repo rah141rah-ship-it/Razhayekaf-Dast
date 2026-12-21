@@ -9,6 +9,7 @@ import * as Sharing from "expo-sharing";
 import Svg, { Line, Circle, Path, Text as SvgText } from "react-native-svg";
 import { detectPalmLines, type AutoPalmPaths } from "./palm-ai";
 import { StatusBar } from "expo-status-bar";
+import { palmistryTopics, palmistrySources } from "./palmistry-library-fa";
 
 const themes = [
   { id: "emerald", name: "زمردی سلطنتی", bg: "#071D18", panel: "#12382D", accent: "#D6B45D", text: "#F4F0E4" },
@@ -53,6 +54,8 @@ export default function App() {
   const [aiProgress, setAiProgress] = useState(0);
   const [aiMessage, setAiMessage] = useState("");
   const [settings, setSettings] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryExpanded, setLibraryExpanded] = useState<string | null>(null);
   const [handImage, setHandImage] = useState<string | null>(null);
   const [activeHand, setActiveHand] = useState<"right" | "left">("right");
   const [handCounts, setHandCounts] = useState({ right: 0, left: 0 });
@@ -619,6 +622,48 @@ export default function App() {
         </View>
 
         {card("راهنمای ترسیم", "یکی از چهار عنوان را انتخاب کنید و خط متناظر را با کشیدن انگشت روی تصویر مشخص کنید. خطوط و مختصات آن‌ها روی همین دستگاه ذخیره می‌شوند. برای اصلاح، آخرین خط را حذف و دوباره رسم کنید.")}
+        <View style={[styles.card, { backgroundColor: theme.panel }]}>
+          <Pressable onPress={() => setLibraryOpen(!libraryOpen)} style={{ gap: 6 }}>
+            <Text style={[styles.cardTitle, { color: theme.accent }]}>دانشنامه سنت‌های هندی و بودایی</Text>
+            <Text style={[styles.body, { color: theme.text }]}>مروری مستند بر سامودریکا شاسترا، رِخا شاسترا، متون کهن و مودراهای بودایی؛ همراه با تفکیک تاریخ از تفسیرهای امروزی.</Text>
+            <Text style={{ color: theme.accent, fontWeight: "700" }}>{libraryOpen ? "بستن دانشنامه ▲" : "مطالعه منابع و مدخل‌ها ▼"}</Text>
+          </Pressable>
+          {libraryOpen && (
+            <View style={{ gap: 12, marginTop: 8 }}>
+              {palmistryTopics.map(topic => (
+                <View key={topic.id} style={{ borderTopWidth: 1, borderTopColor: theme.accent + "66", paddingTop: 10, gap: 7 }}>
+                  <Pressable onPress={() => setLibraryExpanded(libraryExpanded === topic.id ? null : topic.id)}>
+                    <Text style={{ color: theme.accent, fontWeight: "700", fontSize: 15, textAlign: "right" }}>{topic.title}</Text>
+                    <Text style={{ color: theme.text, opacity: 0.72, fontSize: 11, textAlign: "right" }}>{topic.tradition}</Text>
+                    <Text style={[styles.body, { color: theme.text }]}>{topic.summary}</Text>
+                    <Text style={{ color: theme.accent, textAlign: "right", fontSize: 12 }}>{libraryExpanded === topic.id ? "جمع‌کردن توضیحات ▲" : "ادامه توضیحات ▼"}</Text>
+                  </Pressable>
+                  {libraryExpanded === topic.id && (
+                    <View style={{ gap: 8 }}>
+                      <Text style={[styles.body, { color: theme.text }]}>{topic.detail}</Text>
+                      <Text style={[styles.hint, { color: theme.text }]}>{topic.historicalNote}</Text>
+                      <Pressable onPress={() => speak(topic.title + ". " + topic.detail)} style={{ alignSelf: "flex-end", paddingVertical: 5 }}>
+                        <Text style={{ color: theme.accent, fontWeight: "700" }}>▶ شنیدن توضیحات</Text>
+                      </Pressable>
+                      <Text style={[styles.hint, { color: theme.text }]}>منابع: {topic.sourceIds.map(id => palmistrySources.find(source => source.id === id)?.author || id).join("، ")}</Text>
+                    </View>
+                  )}
+                </View>
+              ))}
+              <Text style={[styles.cardTitle, { color: theme.accent, marginTop: 8 }]}>کتاب‌نامه و منابع پژوهشی</Text>
+              {palmistrySources.map(source => (
+                <View key={source.id} style={{ gap: 3, paddingVertical: 5 }}>
+                  <Text style={{ color: theme.text, fontWeight: "700", textAlign: "right" }}>{source.title}</Text>
+                  <Text style={[styles.hint, { color: theme.text }]}>{source.author} • {source.year}</Text>
+                  <Text style={[styles.hint, { color: theme.text }]}>{source.note}</Text>
+                  <Text style={{ color: theme.accent, fontSize: 11, textAlign: "right" }}>{source.url}</Text>
+                </View>
+              ))}
+              <Text style={[styles.hint, { color: theme.text }]}>مطالب این دانشنامه خلاصه و بازنویسی آموزشی‌اند؛ ترجمه کامل یا جایگزین متن اصلی نیستند. تعبیرهای کف‌بینی پشتوانه علمی برای پیش‌بینی قطعی شخصیت، آینده یا سلامت ندارند.</Text>
+            </View>
+          )}
+        </View>
+
         <Pressable style={[styles.primary, { backgroundColor: theme.accent }]} onPress={() => setSettings(!settings)}>
           <Text style={styles.primaryText}>{settings ? "بستن تنظیمات" : "تنظیمات و انتخاب پوسته"}</Text>
         </Pressable>

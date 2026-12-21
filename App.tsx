@@ -28,14 +28,16 @@ const lineTypes = [
 type LineType = typeof lineTypes[number]["id"];
 type PalmLine = { id: string; type: LineType; x1: number; y1: number; x2: number; y2: number };
 
-const IMAGE_KEY = "saved-palm-image";
-const LINES_KEY = "saved-palm-lines";
+const imageKey = (hand: "right" | "left") => "saved-palm-image-" + hand;
+const linesKey = (hand: "right" | "left") => "saved-palm-lines-" + hand;
 
 export default function App() {
   const [themeId, setThemeId] = useState("emerald");
   const [speechOn, setSpeechOn] = useState(true);
   const [settings, setSettings] = useState(false);
   const [handImage, setHandImage] = useState<string | null>(null);
+  const [activeHand, setActiveHand] = useState<"right" | "left">("right");
+  const [handCounts, setHandCounts] = useState({ right: 0, left: 0 });
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState("");
   const [pdfBusy, setPdfBusy] = useState(false);

@@ -59,8 +59,8 @@ export default function App() {
         const [savedTheme, savedSpeech, savedImage, savedLines] = await Promise.all([
           AsyncStorage.getItem("app-theme"),
           AsyncStorage.getItem("speech-enabled"),
-          AsyncStorage.getItem(imageKey(activeHand)),
-          AsyncStorage.getItem(linesKey(activeHand))
+          AsyncStorage.getItem(imageKey(activeHand)).then(value => value || AsyncStorage.getItem("saved-palm-image")),
+          AsyncStorage.getItem(linesKey(activeHand)).then(value => value || AsyncStorage.getItem("saved-palm-lines"))
         ]);
         if (savedTheme && themes.some(t => t.id === savedTheme)) setThemeId(savedTheme);
         if (savedSpeech === "false") setSpeechOn(false);

@@ -401,6 +401,11 @@ export default function App() {
           '<circle cx="' + x2 + '" cy="' + y2 + '" r="12" fill="' + color + '"/>' +
           '<text x="' + mx + '" y="' + (my - 18) + '" fill="' + color + '" font-size="28" font-weight="bold" text-anchor="middle">' + (info?.name || "") + '</text>';
       }).join("");
+      const autoSvg = autoPaths
+        ? '<path d="' + autoPaths.heart + '" fill="none" stroke="#F07878" stroke-width="7" stroke-linecap="round"/>' +
+          '<path d="' + autoPaths.head + '" fill="none" stroke="#75B9F2" stroke-width="7" stroke-linecap="round"/>' +
+          '<path d="' + autoPaths.life + '" fill="none" stroke="#73D49A" stroke-width="7" stroke-linecap="round"/>'
+        : "";
       const legend = lineTypes.map(item => {
         const count = annotations.filter(line => line.type === item.id).length;
         return '<div class="legend"><span class="dot" style="background:' + item.color + '"></span><span>' + item.name + ' : ' + count + '</span></div>';
@@ -416,9 +421,9 @@ export default function App() {
         '.photo img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}.overlay{position:absolute;inset:0;width:100%;height:100%}' +
         '.legend-wrap{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.legend{display:flex;align-items:center;gap:6px;min-width:42%}.dot{display:inline-block;width:10px;height:10px;border-radius:50%}' +
         '.note{background:#f3f1eb;border-right:4px solid ' + theme.accent + ';padding:10px;margin-top:16px}.small{font-size:10px;color:#666;margin-top:18px}' +
-        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | فضای کاری: ' + handLabel + ' | نسخه برنامه: ۰٫۸٫۰</div>' +
-        '<h2>تصویر و خطوط ثبت‌شده</h2><div class="photo"><img src="data:image/jpeg;base64,' + base64 + '"/><svg class="overlay" viewBox="0 0 1000 1250" preserveAspectRatio="none">' + svgLines + '</svg></div>' +
-        '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' + '<h2>برداشت‌های سنتی (فرهنگی و سرگرمی)</h2>' + pdfInterpretations +
+        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | فضای کاری: ' + handLabel + ' | نسخه برنامه: ۰٫۹٫۰</div>' +
+        '<h2>تصویر و خطوط ثبت‌شده</h2><div class="photo"><img src="data:image/jpeg;base64,' + base64 + '"/><svg class="overlay" viewBox="0 0 1000 1250" preserveAspectRatio="none">' + '<g transform="scale(1.953125 2.44140625)">' + autoSvg + '</g>' + svgLines + '</svg></div>' +
+        '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' + (autoPaths ? '<p>لایه تشخیص خودکار سه خط اصلی نیز در تصویر نمایش داده شده است. این خروجی احتمالی است و باید بازبینی شود.</p>' : '') + '<h2>برداشت‌های سنتی (فرهنگی و سرگرمی)</h2>' + pdfInterpretations +
         '<h2>مقایسه تعداد ترسیم‌های دو دست</h2>' + pdfComparison +
         '<p>تعداد کل خطوط ترسیم‌شده: ' + annotations.length + '</p>' +
         '<div class="note"><strong>یادآوری مهم:</strong> این گزارش صرفاً برای ثبت تصویر و ترسیم دستی و آشنایی فرهنگی و سرگرمی تهیه شده است. کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. هیچ نتیجه قطعی یا پزشکی از خطوط دست قابل استنتاج نیست.</div>' +
@@ -465,7 +470,7 @@ export default function App() {
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
       <StatusBar style={themeId === "ivory" ? "dark" : "light"} />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۸٫۰</Text>
+        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۹٫۰</Text>
         <Text style={[styles.title, { color: theme.text }]}>رازهای کف دست</Text>
         <Text style={[styles.subtitle, { color: theme.text }]}>نگاهی فرهنگی و سرگرم‌کننده به نمادهای سنتی کف‌بینی</Text>
 
@@ -523,6 +528,7 @@ export default function App() {
             {aiBusy && <View style={{ gap: 4 }}><ActivityIndicator color={theme.accent} /><Text style={[styles.hint, { color: theme.text, textAlign: "center" }]}>{aiProgress > 0 ? "دریافت مدل: " + Math.round(aiProgress * 100) + "٪" : "در حال پردازش روی گوشی..."}</Text></View>}
             {!!aiMessage && <Text style={[styles.hint, { color: theme.text }]}>{aiMessage}</Text>}
             <Text style={[styles.hint, { color: theme.text }]}>مدل فقط سه خط قلب، سر و زندگی را به‌صورت احتمالی جدا می‌کند؛ خط سرنوشت تشخیص داده نمی‌شود. دریافت اولیه مدل حدود ۱۱٫۳ مگابایت است. پس از دریافت، پردازش آفلاین انجام می‌شود و عکس از گوشی خارج نمی‌شود.</Text>
+            {autoPaths && <Pressable onPress={() => setAutoPaths(null)} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent }]}><Text style={[styles.body, { color: theme.text }]}>پاک‌کردن لایه تشخیص خودکار</Text></Pressable>}
           </View>}
           {handImage ? (
             <View style={styles.previewWrap}>

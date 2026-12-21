@@ -625,7 +625,7 @@ export default function App() {
         <View style={[styles.card, { backgroundColor: theme.panel }]}>
           <Pressable onPress={() => setLibraryOpen(!libraryOpen)} style={{ gap: 6 }}>
             <Text style={[styles.cardTitle, { color: theme.accent }]}>دانشنامه سنت‌های هندی و بودایی</Text>
-            <Text style={[styles.body, { color: theme.text }]}>مروری مستند بر سامودریکا شاسترا، رِخا شاسترا، متون کهن و مودراهای بودایی؛ همراه با تفکیک تاریخ از تفسیرهای امروزی.</Text>
+            <Text style={[styles.body, { color: theme.text }]}>مروری مستند بر سامودریکا شاسترا، رِخا شاسترا، متون کهن و مودراهای بودایی؛ همراه با تفکیک تاریخ از تفسیرهای امروزی. محتوای دانشنامه به‌تدریج تکمیل می‌شود.</Text>
             <Text style={{ color: theme.accent, fontWeight: "700" }}>{libraryOpen ? "بستن دانشنامه ▲" : "مطالعه منابع و مدخل‌ها ▼"}</Text>
           </Pressable>
           {libraryOpen && (

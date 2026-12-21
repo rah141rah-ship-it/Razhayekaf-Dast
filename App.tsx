@@ -446,7 +446,17 @@ export default function App() {
         <Text style={[styles.hint, { color: theme.text }]}>راست: {handCounts.right} خط ثبت‌شده • چپ: {handCounts.left} خط ثبت‌شده</Text>
         <View style={[styles.card, { backgroundColor: theme.panel }]}>
           <Text style={[styles.cardTitle, { color: theme.accent }]}>برداشت‌های سنتی خطوط دست فعال</Text>
-          {lineTypes.map(item => <View key={item.id} style={{ gap: 4, marginBottom: 8 }}><Text style={{ color: item.color, fontWeight: "700", textAlign: "right" }}>{item.name} • {lineCount(item.id)} مورد</Text><Text style={[styles.body, { color: theme.text }]}>{traditionalMeanings[item.id]}</Text></View>)}
+          {lineTypes.map(item => <View key={item.id} style={{ gap: 4, marginBottom: 8 }}>
+            <Text style={{ color: item.color, fontWeight: "700", textAlign: "right" }}>{item.name} • {lineCount(item.id)} مورد</Text>
+            <Text style={[styles.body, { color: theme.text }]}>{traditionalMeanings[item.id]}</Text>
+            <Pressable style={[styles.themeRow, { borderColor: item.color, backgroundColor: theme.bg }]} onPress={() => speak(item.name + ". " + traditionalMeanings[item.id])}>
+              <Text style={{ color: theme.text }}>شنیدن توضیح این خط</Text><Text style={{ color: item.color }}>▶ پخش</Text>
+            </Pressable>
+          </View>)}
+          <View style={styles.actionRow}>
+            <Pressable style={[styles.smallButton, { backgroundColor: theme.accent }]} onPress={() => speak(lineTypes.map(item => item.name + ". " + traditionalMeanings[item.id]).join(". "))}><Text style={styles.smallButtonText}>شنیدن همه توضیحات</Text></Pressable>
+            <Pressable style={[styles.smallButton, { backgroundColor: theme.bg }]} onPress={() => Speech.stop()}><Text style={[styles.body, { color: theme.text }]}>توقف صدا</Text></Pressable>
+          </View>
           <Text style={[styles.hint, { color: theme.text }]}>این‌ها باورهای سنتی‌اند و تشخیص علمی یا پیش‌بینی آینده نیستند.</Text>
         </View>
         <View style={[styles.card, { backgroundColor: theme.panel }]}>

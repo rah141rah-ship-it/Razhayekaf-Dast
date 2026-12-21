@@ -59,8 +59,8 @@ export default function App() {
         const [savedTheme, savedSpeech, savedImage, savedLines] = await Promise.all([
           AsyncStorage.getItem("app-theme"),
           AsyncStorage.getItem("speech-enabled"),
-          AsyncStorage.getItem(IMAGE_KEY),
-          AsyncStorage.getItem(LINES_KEY)
+          AsyncStorage.getItem(imageKey(activeHand)),
+          AsyncStorage.getItem(linesKey(activeHand))
         ]);
         if (savedTheme && themes.some(t => t.id === savedTheme)) setThemeId(savedTheme);
         if (savedSpeech === "false") setSpeechOn(false);
@@ -74,11 +74,11 @@ export default function App() {
                 const parsed = JSON.parse(savedLines);
                 if (Array.isArray(parsed)) setAnnotations(parsed);
               } catch {
-                await AsyncStorage.removeItem(LINES_KEY);
+                await AsyncStorage.removeItem(linesKey(activeHand));
               }
             }
           } else {
-            await Promise.all([AsyncStorage.removeItem(IMAGE_KEY), AsyncStorage.removeItem(LINES_KEY)]);
+            await Promise.all([AsyncStorage.removeItem(imageKey(activeHand)), AsyncStorage.removeItem(linesKey(activeHand))]);
           }
         }
       } catch {
@@ -125,8 +125,8 @@ export default function App() {
       if (handImage && handImage.startsWith(directory)) {
         await FileSystem.deleteAsync(handImage, { idempotent: true }).catch(() => undefined);
       }
-      await AsyncStorage.setItem(IMAGE_KEY, destination);
-      await AsyncStorage.removeItem(LINES_KEY);
+      await AsyncStorage.setItem(imageKey(activeHand), destination);
+      await AsyncStorage.removeItem(linesKey(activeHand));
       setAnnotations([]);
       setHandImage(destination);
       setDraftLine(null);
@@ -141,7 +141,7 @@ export default function App() {
     if (handImage && FileSystem.documentDirectory && handImage.startsWith(FileSystem.documentDirectory)) {
       await FileSystem.deleteAsync(handImage, { idempotent: true }).catch(() => undefined);
     }
-    await Promise.all([AsyncStorage.removeItem(IMAGE_KEY), AsyncStorage.removeItem(LINES_KEY)]);
+    await Promise.all([AsyncStorage.removeItem(imageKey(activeHand)), AsyncStorage.removeItem(linesKey(activeHand))]);
     setHandImage(null);
     setAnnotations([]);
     setDraftLine(null);
@@ -258,7 +258,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (handImage) AsyncStorage.setItem(LINES_KEY, JSON.stringify(annotations)).catch(() => setImageError("ذخیره خطوط انجام نشد."));
+    if (handImage) AsyncStorage.setItem(linesKey(activeHand), JSON.stringify(annotations)).catch(() => setImageError("ذخیره خطوط انجام نشد."));
   }, [annotations, handImage]);
 
 

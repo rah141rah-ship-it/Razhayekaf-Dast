@@ -107,8 +107,13 @@ jobs:
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
-          unzip -l "$APK" | grep -q 'assets/index.android.bundle'
-          unzip -l "$APK" | grep -Eq 'res/mipmap[^/]*/ic_launcher.*\.webp'
+          unzip -l "$APK" > apk-contents.txt
+          grep -q 'assets/index.android.bundle' apk-contents.txt
+          if ! grep -Eq 'res/(mipmap|drawable)[^/]*/ic_launcher[^/]*\.(png|webp|xml)' apk-contents.txt; then
+            echo "Launcher icon entry not found. Available launcher entries:"
+            grep -Ei 'ic_launcher|mipmap' apk-contents.txt || true
+            exit 1
+          fi
           echo "Standalone JS bundle and launcher icon verified."
 
       - name: Upload APK

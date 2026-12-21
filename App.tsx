@@ -274,8 +274,8 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (handImage) AsyncStorage.setItem(linesKey(activeHand), JSON.stringify(annotations)).catch(() => setImageError("ذخیره خطوط انجام نشد."));
-  }, [annotations, handImage]);
+    if (handImage) { AsyncStorage.setItem(linesKey(activeHand), JSON.stringify(annotations)).catch(() => setImageError("ذخیره خطوط انجام نشد.")); setHandCounts(previous => ({ ...previous, [activeHand]: annotations.length })); }
+  }, [annotations, handImage, activeHand]);
 
 
   const createPdfReport = async () => {

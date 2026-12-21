@@ -640,6 +640,24 @@ export default function App() {
                   </Pressable>
                   {libraryExpanded === topic.id && (
                     <View style={{ gap: 8 }}>
+                      {topic.id === "panilekha-lines" && (
+                        <View style={{ backgroundColor: theme.bg, borderRadius: 14, padding: 10, gap: 8 }}>
+                          <Text style={{ color: theme.accent, fontWeight: "700", textAlign: "center" }}>طرح شماتیک تاریخی Pāṇilekhā</Text>
+                          <Svg viewBox="0 0 300 330" width="100%" height={290}>
+                            <Path d="M91 310 L88 260 C72 243 61 218 55 190 L40 128 C36 111 49 99 62 108 L82 154 L73 72 C71 54 88 45 101 60 L116 137 L115 43 C115 24 135 20 144 39 L150 139 L168 58 C173 40 192 43 195 62 L194 157 L215 104 C222 87 241 95 239 114 L224 191 C218 224 200 249 185 265 L183 310 Z" fill="#D9B58D" stroke="#9B744F" strokeWidth={3} strokeLinejoin="round" />
+                            <Path d="M108 292 C127 255 145 213 151 170 C155 145 157 122 158 98" fill="none" stroke="#D6A84F" strokeWidth={5} strokeLinecap="round" />
+                            <Path d="M105 278 C135 260 164 245 194 240" fill="none" stroke="#5CA9D6" strokeWidth={4} strokeLinecap="round" />
+                            <Path d="M216 184 C187 166 153 158 116 164 C96 167 81 173 69 180" fill="none" stroke="#C75D62" strokeWidth={4} strokeLinecap="round" />
+                            <Path d="M113 222 C137 207 163 199 190 196" fill="none" stroke="#9A79C9" strokeWidth={4} strokeLinecap="round" />
+                            <SvgText x="163" y="88" fill="#D6A84F" fontSize="10">رو به بالا</SvgText>
+                            <SvgText x="195" y="258" fill="#5CA9D6" fontSize="10">دانش</SvgText>
+                            <SvgText x="28" y="193" fill="#C75D62" fontSize="10">طول عمر</SvgText>
+                            <SvgText x="193" y="190" fill="#9A79C9" fontSize="10">میانی</SvgText>
+                          </Svg>
+                          <Text style={{ color: theme.text, fontSize: 11, lineHeight: 18, textAlign: "right" }}>بازطراحی آموزشی و ساده‌شده بر پایه توصیف بندهای ۲ تا ۶ و نمودارهای پیوست مقاله؛ این تصویر بازسازی یک نسخه خطی مشخص نیست.</Text>
+                          <Text style={{ color: theme.accent, fontSize: 11, textAlign: "right" }}>منبع: Kenneth G. Zysk (2025)، شکل‌های ۱ تا ۴، پیوست دوم؛ نمونه‌های تاریخی از سده هجدهم میلادی به بعد.</Text>
+                        </View>
+                      )}
                       <Text style={[styles.body, { color: theme.text }]}>{topic.detail}</Text>
                       <Text style={[styles.hint, { color: theme.text }]}>{topic.historicalNote}</Text>
                       <Pressable onPress={() => speak(topic.title + ". " + topic.detail)} style={{ alignSelf: "flex-end", paddingVertical: 5 }}>

@@ -315,7 +315,7 @@ export default function App() {
         '.photo img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}.overlay{position:absolute;inset:0;width:100%;height:100%}' +
         '.legend-wrap{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.legend{display:flex;align-items:center;gap:6px;min-width:42%}.dot{display:inline-block;width:10px;height:10px;border-radius:50%}' +
         '.note{background:#f3f1eb;border-right:4px solid ' + theme.accent + ';padding:10px;margin-top:16px}.small{font-size:10px;color:#666;margin-top:18px}' +
-        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | نسخه برنامه: ۰٫۵٫۱</div>' +
+        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | نسخه برنامه: ۰٫۶٫۰</div>' +
         '<h2>تصویر و خطوط ثبت‌شده</h2><div class="photo"><img src="data:image/jpeg;base64,' + base64 + '"/><svg class="overlay" viewBox="0 0 1000 1250" preserveAspectRatio="none">' + svgLines + '</svg></div>' +
         '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' +
         '<p>تعداد کل خطوط ترسیم‌شده: ' + annotations.length + '</p>' +
@@ -363,10 +363,11 @@ export default function App() {
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
       <StatusBar style={themeId === "ivory" ? "dark" : "light"} />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۵٫۱</Text>
+        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۶٫۰</Text>
         <Text style={[styles.title, { color: theme.text }]}>رازهای کف دست</Text>
         <Text style={[styles.subtitle, { color: theme.text }]}>نگاهی فرهنگی و سرگرم‌کننده به نمادهای سنتی کف‌بینی</Text>
 
+        <View style={styles.actionRow}><Pressable onPress={() => switchHand("right")} style={[styles.smallButton, { backgroundColor: activeHand === "right" ? theme.accent : theme.panel }]}><Text style={styles.body}>دست راست</Text></Pressable><Pressable onPress={() => switchHand("left")} style={[styles.smallButton, { backgroundColor: activeHand === "left" ? theme.accent : theme.panel }]}><Text style={styles.body}>دست چپ</Text></Pressable></View>
         <View style={[styles.hero, { borderColor: theme.accent }]}>
           <Text style={[styles.heroMark, { color: theme.accent }]}>✧</Text>
           <Text style={[styles.heroTitle, { color: theme.text }]}>ثبت تصویر کف دست</Text>

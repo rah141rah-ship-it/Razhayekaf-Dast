@@ -14,7 +14,8 @@
           "cameraPermission": "برای ثبت تصویر کف دست، اجازه استفاده از دوربین لازم است.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "onnxruntime-react-native"
     ],
     "android": {
       "package": "com.mehdifatahi.razhayekafdast",

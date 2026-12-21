@@ -54,12 +54,15 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        const [savedTheme, savedImage, savedLines] = await Promise.all([
+        const [savedTheme, savedSpeech, savedImage, savedLines] = await Promise.all([
           AsyncStorage.getItem("app-theme"),
+          AsyncStorage.getItem("speech-enabled"),
           AsyncStorage.getItem(IMAGE_KEY),
           AsyncStorage.getItem(LINES_KEY)
         ]);
         if (savedTheme && themes.some(t => t.id === savedTheme)) setThemeId(savedTheme);
+        if (savedSpeech === "false") setSpeechOn(false);
+        if (savedSpeech === "true") setSpeechOn(true);
         if (savedImage) {
           const info = await FileSystem.getInfoAsync(savedImage);
           if (info.exists) {
@@ -294,7 +297,7 @@ export default function App() {
         '.photo img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}.overlay{position:absolute;inset:0;width:100%;height:100%}' +
         '.legend-wrap{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.legend{display:flex;align-items:center;gap:6px;min-width:42%}.dot{display:inline-block;width:10px;height:10px;border-radius:50%}' +
         '.note{background:#f3f1eb;border-right:4px solid ' + theme.accent + ';padding:10px;margin-top:16px}.small{font-size:10px;color:#666;margin-top:18px}' +
-        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | نسخه برنامه: ۰٫۵٫۰</div>' +
+        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | نسخه برنامه: ۰٫۵٫۱</div>' +
         '<h2>تصویر و خطوط ثبت‌شده</h2><div class="photo"><img src="data:image/jpeg;base64,' + base64 + '"/><svg class="overlay" viewBox="0 0 1000 1250" preserveAspectRatio="none">' + svgLines + '</svg></div>' +
         '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' +
         '<p>تعداد کل خطوط ترسیم‌شده: ' + annotations.length + '</p>' +
@@ -342,7 +345,7 @@ export default function App() {
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
       <StatusBar style={themeId === "ivory" ? "dark" : "light"} />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۵٫۰</Text>
+        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۵٫۱</Text>
         <Text style={[styles.title, { color: theme.text }]}>رازهای کف دست</Text>
         <Text style={[styles.subtitle, { color: theme.text }]}>نگاهی فرهنگی و سرگرم‌کننده به نمادهای سنتی کف‌بینی</Text>
 
@@ -458,7 +461,10 @@ export default function App() {
             ))}
             <View style={styles.switchRow}>
               <Text style={[styles.body, { color: theme.text }]}>راهنمای صوتی</Text>
-              <Switch value={speechOn} onValueChange={setSpeechOn} />
+              <Switch value={speechOn} onValueChange={value => {
+                setSpeechOn(value);
+                AsyncStorage.setItem("speech-enabled", String(value)).catch(() => undefined);
+              }} />
             </View>
             <Pressable onPress={() => speak("به برنامه رازهای کف دست خوش آمدید. این برنامه برای آشنایی فرهنگی و سرگرمی طراحی شده است.")}>
               <Text style={[styles.link, { color: theme.accent }]}>پخش نمونه صدا</Text>

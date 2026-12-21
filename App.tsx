@@ -6,7 +6,8 @@ import * as ImagePicker from "expo-image-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import Svg, { Line, Circle, Text as SvgText } from "react-native-svg";
+import Svg, { Line, Circle, Path, Text as SvgText } from "react-native-svg";
+import { detectPalmLines, type AutoPalmPaths } from "./palm-ai";
 import { StatusBar } from "expo-status-bar";
 
 const themes = [
@@ -47,6 +48,10 @@ export default function App() {
   const [comparisonCounts, setComparisonCounts] = useState<Record<LineType, number>>({ heart: 0, head: 0, life: 0, fate: 0 });
   const [comparisonImage, setComparisonImage] = useState<string | null>(null);
   const [comparisonLines, setComparisonLines] = useState<PalmLine[]>([]);
+  const [autoPaths, setAutoPaths] = useState<AutoPalmPaths | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiProgress, setAiProgress] = useState(0);
+  const [aiMessage, setAiMessage] = useState("");
   const [settings, setSettings] = useState(false);
   const [handImage, setHandImage] = useState<string | null>(null);
   const [activeHand, setActiveHand] = useState<"right" | "left">("right");
@@ -161,6 +166,8 @@ export default function App() {
       await AsyncStorage.setItem(imageKey(activeHand), destination);
       await AsyncStorage.removeItem(linesKey(activeHand));
       setAnnotations([]);
+      setAutoPaths(null);
+      setAiMessage("");
       setHandImage(destination);
       setDraftLine(null);
     } catch {
@@ -177,6 +184,8 @@ export default function App() {
     await Promise.all([AsyncStorage.removeItem(imageKey(activeHand)), AsyncStorage.removeItem(linesKey(activeHand))]);
     setHandImage(null);
     setAnnotations([]);
+    setAutoPaths(null);
+    setAiMessage("");
     setHandCounts(previous => ({ ...previous, [activeHand]: 0 }));
     setDraftLine(null);
     setImageError("");
@@ -193,7 +202,7 @@ export default function App() {
       if (values[0]) { const info = await FileSystem.getInfoAsync(values[0]); if (info.exists) nextImage = values[0]; else await AsyncStorage.removeItem(imageKey(nextHand)); }
       let nextLines: PalmLine[] = [];
       if (nextImage && values[1]) { try { const parsed = JSON.parse(values[1]); if (Array.isArray(parsed)) nextLines = parsed; } catch { await AsyncStorage.removeItem(linesKey(nextHand)); } }
-      setActiveHand(nextHand); setHandImage(nextImage); setAnnotations(nextLines);
+      setActiveHand(nextHand); setHandImage(nextImage); setAnnotations(nextLines); setAutoPaths(null); setAiMessage("");
       setHandCounts(previous => ({ ...previous, [nextHand]: nextLines.length }));
       setDraftLine(null); setPdfMessage(""); setImageError(""); setZoom(1); setPan({ x: 0, y: 0 });
     } catch { setImageError("تعویض دست انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید."); }
@@ -349,6 +358,24 @@ export default function App() {
   }, [annotations, handImage, activeHand]);
 
 
+  const runAutoDetection = async () => {
+    if (!handImage || aiBusy) return;
+    setAiBusy(true);
+    setAiProgress(0);
+    setAiMessage("آماده‌سازی مدل و تصویر برای پردازش محلی...");
+    try {
+      const paths = await detectPalmLines(handImage, activeHand, progress => setAiProgress(progress));
+      setAutoPaths(paths);
+      const found = [paths.heart, paths.head, paths.life].filter(path => path.length > 0).length;
+      setAiMessage(found > 0 ? "پردازش تمام شد. خطوط احتمالی با رنگ‌های قرمز، آبی و سبز روی تصویر نمایش داده شدند؛ نتیجه را با دقت بازبینی و در صورت نیاز دستی اصلاح کنید." : "مدل نتوانست خطوط قابل‌نمایشی پیدا کند. نور، وضوح و زاویه تصویر را تغییر دهید و دوباره تلاش کنید.");
+    } catch (error) {
+      setAiMessage(error instanceof Error ? error.message : "تشخیص خودکار انجام نشد. تصویر دیگری امتحان کنید.");
+    } finally {
+      setAiBusy(false);
+      setAiProgress(0);
+    }
+  };
+
   const createPdfReport = async () => {
     if (!handImage) {
       setPdfMessage("ابتدا تصویر کف دست را انتخاب کنید.");
@@ -489,6 +516,14 @@ export default function App() {
             </Pressable>
           </View>
           {imageBusy && <ActivityIndicator color={theme.accent} />}
+          {handImage && <View style={{ width: "100%", gap: 8 }}>
+            <Pressable onPress={runAutoDetection} disabled={aiBusy} style={[styles.primary, { backgroundColor: theme.accent, opacity: aiBusy ? 0.6 : 1 }]}>
+              <Text style={styles.smallButtonText}>{aiBusy ? "در حال تحلیل تصویر..." : "تشخیص خودکار سه خط اصلی"}</Text>
+            </Pressable>
+            {aiBusy && <View style={{ gap: 4 }}><ActivityIndicator color={theme.accent} /><Text style={[styles.hint, { color: theme.text, textAlign: "center" }]}>{aiProgress > 0 ? "دریافت مدل: " + Math.round(aiProgress * 100) + "٪" : "در حال پردازش روی گوشی..."}</Text></View>}
+            {!!aiMessage && <Text style={[styles.hint, { color: theme.text }]}>{aiMessage}</Text>}
+            <Text style={[styles.hint, { color: theme.text }]}>مدل فقط سه خط قلب، سر و زندگی را به‌صورت احتمالی جدا می‌کند؛ خط سرنوشت تشخیص داده نمی‌شود. دریافت اولیه مدل حدود ۱۱٫۳ مگابایت است. پس از دریافت، پردازش آفلاین انجام می‌شود و عکس از گوشی خارج نمی‌شود.</Text>
+          </View>}
           {handImage ? (
             <View style={styles.previewWrap}>
               <View
@@ -505,6 +540,11 @@ export default function App() {
                 <Image source={{ uri: handImage }} style={{ width: "100%", height: "100%" }} resizeMode="stretch" />
                 {imageBox.width > 0 && imageBox.height > 0 && (
                   <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={imageBox.width * zoom} height={imageBox.height * zoom}>
+                    {autoPaths && <>
+                      <Path d={autoPaths.heart} transform={`scale(${imageBox.width * zoom / 512},${imageBox.height * zoom / 512})`} fill="none" stroke="#F07878" strokeWidth="2.8" strokeLinecap="round" />
+                      <Path d={autoPaths.head} transform={`scale(${imageBox.width * zoom / 512},${imageBox.height * zoom / 512})`} fill="none" stroke="#75B9F2" strokeWidth="2.8" strokeLinecap="round" />
+                      <Path d={autoPaths.life} transform={`scale(${imageBox.width * zoom / 512},${imageBox.height * zoom / 512})`} fill="none" stroke="#73D49A" strokeWidth="2.8" strokeLinecap="round" />
+                    </>}
                     {annotations.map(line => {
                       const info = lineTypes.find(item => item.id === line.type);
                       return (

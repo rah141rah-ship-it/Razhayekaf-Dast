@@ -153,8 +153,8 @@ export default function App() {
       }
 
       const result = fromCamera
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [4, 5], quality: 0.9 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [4, 5], quality: 0.9 });
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
 
       if (result.canceled || !result.assets?.[0]?.uri) return;
 
@@ -525,7 +525,7 @@ export default function App() {
         <View style={[styles.hero, { borderColor: theme.accent }]}>
           <Text style={[styles.heroMark, { color: theme.accent }]}>✧</Text>
           <Text style={[styles.heroTitle, { color: theme.text }]}>ثبت تصویر کف دست</Text>
-          <Text style={[styles.body, { color: theme.text }]}>تصویر را با دوربین ثبت کنید یا از گالری انتخاب کنید. فایل در فضای داخلی همین برنامه ذخیره می‌شود و به سرور ارسال نمی‌شود.</Text>
+          <Text style={[styles.body, { color: theme.text }]}>تصویر را با دوربین ثبت کنید یا از گالری انتخاب کنید. هنگام برش، قاب مربعی را طوری تنظیم کنید که تمام کف دست از چین مچ تا زیر انگشتان، نزدیک و واضح دیده شود. فایل فقط در همین دستگاه ذخیره می‌شود و به سرور ارسال نمی‌شود.</Text>
           <View style={styles.actionRow}>
             <Pressable style={[styles.smallButton, { backgroundColor: theme.accent }]} onPress={() => selectHandImage(true)} disabled={imageBusy}>
               <Text style={styles.smallButtonText}>باز کردن دوربین</Text>
@@ -541,7 +541,7 @@ export default function App() {
             </Pressable>
             {aiBusy && <View style={{ gap: 4 }}><ActivityIndicator color={theme.accent} /><Text style={[styles.hint, { color: theme.text, textAlign: "center" }]}>{aiProgress > 0 ? "دریافت مدل: " + Math.round(aiProgress * 100) + "٪" : "در حال پردازش روی گوشی..."}</Text></View>}
             {!!aiMessage && <Text style={[styles.hint, { color: theme.text }]}>{aiMessage}</Text>}
-            <Text style={[styles.hint, { color: theme.text }]}>مدل فقط سه خط قلب، سر و زندگی را به‌صورت احتمالی جدا می‌کند؛ خط سرنوشت تشخیص داده نمی‌شود. دریافت اولیه مدل حدود ۱۱٫۳ مگابایت است. پس از دریافت، پردازش آفلاین انجام می‌شود و عکس از گوشی خارج نمی‌شود.</Text>
+            <Text style={[styles.hint, { color: theme.text }]}>برای نتیجه بهتر، تصویر باید نمای نزدیک و تقریباً مربعی از خود کف دست باشد، نه عکس دور از کل دست و محیط. مدل فقط سه خط قلب، سر و زندگی را به‌صورت احتمالی جدا می‌کند؛ خط سرنوشت تشخیص داده نمی‌شود. دریافت اولیه مدل ۱۱٬۲۸۴٬۷۲۰ بایت است. پس از دریافت، پردازش آفلاین انجام می‌شود و عکس از گوشی خارج نمی‌شود.</Text>
             {autoPaths && <Pressable onPress={() => setAutoPaths(null)} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent }]}><Text style={[styles.body, { color: theme.text }]}>پاک‌کردن لایه تشخیص خودکار</Text></Pressable>}
           </View>}
           {handImage ? (

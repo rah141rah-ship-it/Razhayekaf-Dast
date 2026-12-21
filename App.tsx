@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, Switch, Image, ActivityIndicator } from "react-native";
+import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, Switch, Image, ActivityIndicator, Linking } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Speech from "expo-speech";
 import * as ImagePicker from "expo-image-picker";
@@ -656,7 +656,7 @@ export default function App() {
                   <Text style={{ color: theme.text, fontWeight: "700", textAlign: "right" }}>{source.title}</Text>
                   <Text style={[styles.hint, { color: theme.text }]}>{source.author} • {source.year}</Text>
                   <Text style={[styles.hint, { color: theme.text }]}>{source.note}</Text>
-                  <Text style={{ color: theme.accent, fontSize: 11, textAlign: "right" }}>{source.url}</Text>
+                  <Pressable onPress={() => Linking.openURL(source.url)} style={{ paddingVertical: 4 }}><Text style={{ color: theme.accent, fontSize: 11, textAlign: "right", textDecorationLine: "underline" }}>باز کردن منبع پژوهشی ↗</Text></Pressable>
                 </View>
               ))}
               <Text style={[styles.hint, { color: theme.text }]}>مطالب این دانشنامه خلاصه و بازنویسی آموزشی‌اند؛ ترجمه کامل یا جایگزین متن اصلی نیستند. تعبیرهای کف‌بینی پشتوانه علمی برای پیش‌بینی قطعی شخصیت، آینده یا سلامت ندارند.</Text>

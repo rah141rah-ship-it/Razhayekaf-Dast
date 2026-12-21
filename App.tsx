@@ -424,7 +424,7 @@ export default function App() {
         '.photo img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}.overlay{position:absolute;inset:0;width:100%;height:100%}' +
         '.legend-wrap{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.legend{display:flex;align-items:center;gap:6px;min-width:42%}.dot{display:inline-block;width:10px;height:10px;border-radius:50%}' +
         '.note{background:#f3f1eb;border-right:4px solid ' + theme.accent + ';padding:10px;margin-top:16px}.small{font-size:10px;color:#666;margin-top:18px}' +
-        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | فضای کاری: ' + handLabel + ' | نسخه برنامه: ۰٫۱۰٫۰</div>' +
+        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | فضای کاری: ' + handLabel + ' | نسخه برنامه: ۰٫۱۱٫۰</div>' +
         '<h2>تصویر و خطوط ثبت‌شده</h2><div class="photo"><img src="data:image/jpeg;base64,' + base64 + '"/><svg class="overlay" viewBox="0 0 1000 1250" preserveAspectRatio="none">' + '<g transform="scale(1.953125 2.44140625)">' + autoSvg + '</g>' + svgLines + '</svg></div>' +
         '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' + (autoPaths ? '<p>لایه تشخیص خودکار سه خط اصلی نیز در تصویر نمایش داده شده است. این خروجی احتمالی است و باید بازبینی شود.</p>' : '') + '<h2>برداشت‌های سنتی (فرهنگی و سرگرمی)</h2>' + pdfInterpretations +
         '<h2>مقایسه تعداد ترسیم‌های دو دست</h2>' + pdfComparison +
@@ -473,7 +473,7 @@ export default function App() {
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
       <StatusBar style={themeId === "ivory" ? "dark" : "light"} />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۱۰٫۰</Text>
+        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۱۱٫۰</Text>
         <Text style={[styles.title, { color: theme.text }]}>رازهای کف دست</Text>
         <Text style={[styles.subtitle, { color: theme.text }]}>نگاهی فرهنگی و سرگرم‌کننده به نمادهای سنتی کف‌بینی</Text>
 
@@ -705,7 +705,7 @@ export default function App() {
 
         {card("درباره برنامه", "طراحی و ایده‌پردازی: Mehdi Fatahi")}
         {card("یادآوری مهم", "کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. مطالب برنامه صرفاً جنبه فرهنگی و سرگرمی دارند.")}
-        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۱۰٫۰ • تشخیص خودکار آفلاین و مقایسه تصویری</Text>
+        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۱۱٫۰ • تشخیص خودکار آفلاین و مقایسه تصویری</Text>
       </ScrollView>
     </SafeAreaView>
   );

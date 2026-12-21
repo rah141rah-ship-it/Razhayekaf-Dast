@@ -148,6 +148,22 @@ export default function App() {
     setImageError("");
   };
 
+  const switchHand = async (nextHand: "right" | "left") => {
+    if (nextHand === activeHand) return;
+    try {
+      if (handImage) await AsyncStorage.setItem(imageKey(activeHand), handImage);
+      await AsyncStorage.setItem(linesKey(activeHand), JSON.stringify(annotations));
+      setHandCounts(previous => ({ ...previous, [activeHand]: annotations.length }));
+      const values = await Promise.all([AsyncStorage.getItem(imageKey(nextHand)), AsyncStorage.getItem(linesKey(nextHand))]);
+      let nextImage: string | null = null;
+      if (values[0]) { const info = await FileSystem.getInfoAsync(values[0]); if (info.exists) nextImage = values[0]; else await AsyncStorage.removeItem(imageKey(nextHand)); }
+      let nextLines: PalmLine[] = [];
+      if (nextImage && values[1]) { try { const parsed = JSON.parse(values[1]); if (Array.isArray(parsed)) nextLines = parsed; } catch { await AsyncStorage.removeItem(linesKey(nextHand)); } }
+      setActiveHand(nextHand); setHandImage(nextImage); setAnnotations(nextLines);
+      setHandCounts(previous => ({ ...previous, [nextHand]: nextLines.length }));
+      setDraftLine(null); setPdfMessage(""); setImageError(""); setZoom(1); setPan({ x: 0, y: 0 });
+    } catch { setImageError("تعویض دست انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید."); }
+  };
   const imageOffset = () => ({
     x: (imageBox.width - imageBox.width * zoom) / 2 + pan.x,
     y: (imageBox.height - imageBox.height * zoom) / 2 + pan.y

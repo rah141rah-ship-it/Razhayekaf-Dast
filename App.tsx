@@ -385,6 +385,8 @@ export default function App() {
       }
     } finally {
       if (aiTargetRef.current?.uri === target.uri && aiTargetRef.current?.hand === target.hand) aiTargetRef.current = null;
+      // This is the only active inference; always release the busy state even
+      // when the user changed the selected hand or image while it was running.
       setAiBusy(false);
       setAiProgress(0);
     }

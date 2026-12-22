@@ -56,6 +56,9 @@ export default function App() {
   const [settings, setSettings] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [libraryExpanded, setLibraryExpanded] = useState<string | null>(null);
+  const [fateGuide, setFateGuide] = useState<any | null>(null);
+  const [fateGuideLoading, setFateGuideLoading] = useState(false);
+  const [fateGuideError, setFateGuideError] = useState("");
   const [handImage, setHandImage] = useState<string | null>(null);
   const [activeHand, setActiveHand] = useState<"right" | "left">("right");
   const [handCounts, setHandCounts] = useState({ right: 0, left: 0 });
@@ -480,6 +483,25 @@ export default function App() {
     </View>
   );
 
+  const loadOnlineFateGuide = async () => {
+    if (fateGuideLoading) return;
+    setFateGuideLoading(true);
+    setFateGuideError("");
+    try {
+      const response = await fetch("https://raw.githubusercontent.com/rah141rah-ship-it/Razhayekaf-Dast/ai-offline-line-detection/fate-line-guide-fa.json");
+      if (!response.ok) throw new Error("دریافت راهنمای آنلاین ناموفق بود.");
+      const data = await response.json();
+      if (!data || !Array.isArray(data.sections) || !Array.isArray(data.sources)) {
+        throw new Error("ساختار راهنمای دریافتی معتبر نیست.");
+      }
+      setFateGuide(data);
+    } catch {
+      setFateGuideError("اتصال برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید. عکس کف دست برای دریافت این راهنما ارسال نمی‌شود.");
+    } finally {
+      setFateGuideLoading(false);
+    }
+  };
+
   const currentLineColor = lineTypes.find(item => item.id === activeLine)?.color || theme.accent;
 
   return (
@@ -635,6 +657,38 @@ export default function App() {
         </View>
 
         {card("راهنمای ترسیم", "یکی از چهار عنوان را انتخاب کنید و خط متناظر را با کشیدن انگشت روی تصویر مشخص کنید. خطوط و مختصات آن‌ها روی همین دستگاه ذخیره می‌شوند. برای اصلاح، آخرین خط را حذف و دوباره رسم کنید.")}
+        <View style={[styles.card, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent }]}>
+          <Text style={[styles.cardTitle, { color: theme.accent }]}>راهنمای آنلاین خط سرنوشت</Text>
+          <Text style={[styles.body, { color: theme.text }]}>شرح مسیرهای رایج، نقطه آغاز، شکستگی‌ها و شاخه‌های خط سرنوشت بر پایه نوشته‌های تاریخی کف‌بینی. این بخش فقط متن آموزشی دریافت می‌کند و هیچ تصویری از دست شما بارگذاری نمی‌شود.</Text>
+          <Pressable onPress={loadOnlineFateGuide} disabled={fateGuideLoading} style={[styles.primary, { backgroundColor: theme.accent, opacity: fateGuideLoading ? 0.65 : 1 }]}>
+            <Text style={styles.smallButtonText}>{fateGuideLoading ? "در حال دریافت راهنما..." : fateGuide ? "به‌روزرسانی راهنمای آنلاین" : "دریافت و نمایش راهنمای آنلاین"}</Text>
+          </Pressable>
+          {fateGuideLoading && <ActivityIndicator color={theme.accent} />}
+          {!!fateGuideError && <Text style={[styles.hint, { color: theme.text }]}>{fateGuideError}</Text>}
+          {fateGuide && <View style={{ gap: 12, marginTop: 6 }}>
+            <Text style={[styles.cardTitle, { color: theme.accent }]}>{fateGuide.title}</Text>
+            <Text style={[styles.hint, { color: theme.text }]}>{fateGuide.subtitle}</Text>
+            <Text style={[styles.body, { color: theme.text }]}>{fateGuide.intro}</Text>
+            {fateGuide.sections.map((section: { title: string; body: string }, index: number) => (
+              <View key={String(index)} style={{ borderTopWidth: 1, borderTopColor: theme.accent + "55", paddingTop: 9, gap: 5 }}>
+                <Text style={{ color: theme.accent, fontWeight: "700", textAlign: "right" }}>{section.title}</Text>
+                <Text style={[styles.body, { color: theme.text }]}>{section.body}</Text>
+              </View>
+            ))}
+            <View style={{ backgroundColor: theme.bg, padding: 10, borderRadius: 12, gap: 6 }}>
+              <Text style={{ color: theme.accent, fontWeight: "700" }}>یادآوری علمی</Text>
+              <Text style={[styles.hint, { color: theme.text }]}>{fateGuide.disclaimer}</Text>
+            </View>
+            <Text style={{ color: theme.accent, fontWeight: "700" }}>منابع تاریخی برای مطالعه بیشتر</Text>
+            {fateGuide.sources.map((source: { title: string; description: string; url: string }, index: number) => (
+              <Pressable key={String(index)} onPress={() => Linking.openURL(source.url).catch(() => setFateGuideError("بازکردن پیوند منبع ممکن نشد."))} style={{ gap: 3 }}>
+                <Text style={{ color: theme.accent, textDecorationLine: "underline", textAlign: "right" }}>{source.title}</Text>
+                <Text style={[styles.hint, { color: theme.text }]}>{source.description}</Text>
+              </Pressable>
+            ))}
+          </View>}
+        </View>
+
         <View style={[styles.card, { backgroundColor: theme.panel }]}>
           <Pressable onPress={() => setLibraryOpen(!libraryOpen)} style={{ gap: 6 }}>
             <Text style={[styles.cardTitle, { color: theme.accent }]}>دانشنامه سنت‌های هندی و بودایی</Text>

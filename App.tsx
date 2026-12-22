@@ -437,9 +437,9 @@ export default function App() {
         '.photo img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}.overlay{position:absolute;inset:0;width:100%;height:100%}' +
         '.legend-wrap{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.legend{display:flex;align-items:center;gap:6px;min-width:42%}.dot{display:inline-block;width:10px;height:10px;border-radius:50%}' +
         '.note{background:#f3f1eb;border-right:4px solid ' + theme.accent + ';padding:10px;margin-top:16px}.small{font-size:10px;color:#666;margin-top:18px}' +
-        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | فضای کاری: ' + handLabel + ' | نسخه برنامه: ۰٫۱۱٫۰</div>' +
+        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | فضای کاری: ' + handLabel + ' | نسخه برنامه: ۰٫۱۲٫۰</div>' +
         '<h2>تصویر و خطوط ثبت‌شده</h2><div class="photo"><img src="data:image/jpeg;base64,' + base64 + '"/><svg class="overlay" viewBox="0 0 1000 1250" preserveAspectRatio="none">' + '<g transform="scale(1.953125 2.44140625)">' + autoSvg + '</g>' + svgLines + '</svg></div>' +
-        '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' + (autoPaths ? '<p>لایه تشخیص خودکار سه خط اصلی نیز در تصویر نمایش داده شده است. این خروجی احتمالی است و باید بازبینی شود.</p>' : '') + '<h2>برداشت‌های سنتی (فرهنگی و سرگرمی)</h2>' + pdfInterpretations +
+        '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' + (autoPaths ? '<p>لایه تشخیص خودکار سه خط قلب، سر و زندگی نیز در تصویر نمایش داده شده است. این خروجی احتمالی است و باید بازبینی شود. خط سرنوشت در این نسخه فقط در صورت ترسیم دستی در گزارش ثبت می‌شود.</p>' : '') + '<h2>برداشت‌های سنتی (فرهنگی و سرگرمی)</h2>' + pdfInterpretations +
         '<h2>مقایسه تعداد ترسیم‌های دو دست</h2>' + pdfComparison +
         '<p>تعداد کل خطوط ترسیم‌شده: ' + annotations.length + '</p>' +
         '<div class="note"><strong>یادآوری مهم:</strong> این گزارش صرفاً برای ثبت تصویر و ترسیم دستی و آشنایی فرهنگی و سرگرمی تهیه شده است. کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. هیچ نتیجه قطعی یا پزشکی از خطوط دست قابل استنتاج نیست.</div>' +
@@ -486,7 +486,7 @@ export default function App() {
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
       <StatusBar style={themeId === "ivory" ? "dark" : "light"} />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۱۱٫۰</Text>
+        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۱۲٫۰</Text>
         <Text style={[styles.title, { color: theme.text }]}>رازهای کف دست</Text>
         <Text style={[styles.subtitle, { color: theme.text }]}>نگاهی فرهنگی و سرگرم‌کننده به نمادهای سنتی کف‌بینی</Text>
 
@@ -543,7 +543,7 @@ export default function App() {
             </Pressable>
             {aiBusy && <View style={{ gap: 4 }}><ActivityIndicator color={theme.accent} /><Text style={[styles.hint, { color: theme.text, textAlign: "center" }]}>{aiProgress > 0 ? "دریافت مدل: " + Math.round(aiProgress * 100) + "٪" : "در حال پردازش روی گوشی..."}</Text></View>}
             {!!aiMessage && <Text style={[styles.hint, { color: theme.text }]}>{aiMessage}</Text>}
-            <Text style={[styles.hint, { color: theme.text }]}>برای نتیجه بهتر، تصویر باید نمای نزدیک و تقریباً مربعی از خود کف دست باشد، نه عکس دور از کل دست و محیط. مدل فقط سه خط قلب، سر و زندگی را به‌صورت احتمالی جدا می‌کند؛ خط سرنوشت تشخیص داده نمی‌شود. دریافت اولیه مدل ۱۱٬۲۸۴٬۷۲۰ بایت است. پس از دریافت، پردازش آفلاین انجام می‌شود و عکس از گوشی خارج نمی‌شود.</Text>
+            <Text style={[styles.hint, { color: theme.text }]}>برای نتیجه بهتر، تصویر باید نمای نزدیک و تقریباً مربعی از خود کف دست باشد، نه عکس دور از کل دست و محیط. مدل فقط سه خط قلب، سر و زندگی را به‌صورت احتمالی جدا می‌کند؛ خط سرنوشت در این نسخه خودکار تشخیص داده نمی‌شود. برای ثبت آن، ابزار «خط سرنوشت» را از بخش ترسیم انتخاب و مسیرش را دستی رسم کنید. دریافت اولیه مدل ۱۱٬۲۸۴٬۷۲۰ بایت است. پس از دریافت، پردازش آفلاین انجام می‌شود و عکس از گوشی خارج نمی‌شود.</Text>
             {autoPaths && <Pressable onPress={() => setAutoPaths(null)} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent }]}><Text style={[styles.body, { color: theme.text }]}>پاک‌کردن لایه تشخیص خودکار</Text></Pressable>}
           </View>}
           {handImage ? (
@@ -736,7 +736,7 @@ export default function App() {
 
         {card("درباره برنامه", "طراحی و ایده‌پردازی: Mehdi Fatahi")}
         {card("یادآوری مهم", "کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. مطالب برنامه صرفاً جنبه فرهنگی و سرگرمی دارند.")}
-        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۱۱٫۰ • تشخیص خودکار آفلاین و مقایسه تصویری</Text>
+        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۱۲٫۰ • تشخیص خودکار آفلاین و مقایسه تصویری</Text>
       </ScrollView>
     </SafeAreaView>
   );

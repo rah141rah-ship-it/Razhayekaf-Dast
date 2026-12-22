@@ -1,4 +1,4 @@
-import * as ort from "onnxruntime-react-native";
+import type * as ort from "onnxruntime-react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import { manipulateAsync, FlipType, SaveFormat } from "expo-image-manipulator";
 import { decode as decodeBase64 } from "base64-arraybuffer";
@@ -54,7 +54,10 @@ async function ensureModel(onProgress?: (progress: number) => void): Promise<str
 
 async function getSession(modelUri: string): Promise<ort.InferenceSession> {
   if (!sessionPromise) {
-    sessionPromise = ort.InferenceSession.create(modelUri);
+    // Load the native ONNX module only when the user explicitly starts AI detection.
+    // This keeps the main application startup independent from the optional AI runtime.
+    const runtime = await import("onnxruntime-react-native");
+    sessionPromise = runtime.InferenceSession.create(modelUri);
   }
   try {
     return await sessionPromise;

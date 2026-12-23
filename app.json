@@ -1,23 +1,13 @@
 {
   "expo": {
-    "name": "رازهای کف دست",
-    "slug": "razhaye-kaf-dast",
-    "version": "0.8.0",
+    "name": "رازهای تاروت",
+    "slug": "razhaye-tarot",
+    "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
-    "plugins": [
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "برای انتخاب تصویر کف دست از گالری، اجازه دسترسی لازم است.",
-          "cameraPermission": "برای ثبت تصویر کف دست، اجازه استفاده از دوربین لازم است.",
-          "microphonePermission": false
-        }
-      ]
-    ],
     "android": {
-      "package": "com.mehdifatahi.razhayekafdast",
+      "package": "com.mehdifatahi.razhayetarot",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#071D18"

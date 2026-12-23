@@ -1,657 +1,87 @@
-import React, { useEffect, useRef, useState } from "react";
-import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, Switch, Image, ActivityIndicator } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, Switch, ActivityIndicator } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Speech from "expo-speech";
-import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system/legacy";
-import * as Print from "expo-print";
-import * as Sharing from "expo-sharing";
-import Svg, { Line, Circle, Text as SvgText } from "react-native-svg";
 import { StatusBar } from "expo-status-bar";
+import { tarotDeck, TarotCard } from "./src/tarot-data";
 
+type DrawnCard = TarotCard & { reversed: boolean; position: string };
+type Reading = { id: string; date: string; mode: "single" | "three"; cards: DrawnCard[] };
 const themes = [
-  { id: "emerald", name: "زمردی سلطنتی", bg: "#071D18", panel: "#12382D", accent: "#D6B45D", text: "#F4F0E4" },
-  { id: "midnight", name: "آبی نیمه‌شب", bg: "#081629", panel: "#142D4B", accent: "#AFC9E8", text: "#F2F6FC" },
-  { id: "ruby", name: "یاقوتی", bg: "#260D18", panel: "#4A192A", accent: "#E5B86B", text: "#FFF1F2" },
-  { id: "ivory", name: "سفید سلطنتی", bg: "#F4F0E6", panel: "#E6DDC9", accent: "#94702E", text: "#25231F" },
-  { id: "cosmic", name: "بنفش کیهانی", bg: "#1A102B", panel: "#34204D", accent: "#C9B2F0", text: "#F7F1FF" },
-  { id: "graphite", name: "گرافیتی", bg: "#17191B", panel: "#2B2F32", accent: "#C98C65", text: "#F2F2F0" }
+ {id:"emerald",name:"زمردی",bg:"#071D18",panel:"#12382D",accent:"#D6B45D",text:"#F4F0E4"},
+ {id:"midnight",name:"نیمه‌شب",bg:"#081629",panel:"#142D4B",accent:"#AFC9E8",text:"#F2F6FC"},
+ {id:"ruby",name:"یاقوتی",bg:"#260D18",panel:"#4A192A",accent:"#E5B86B",text:"#FFF1F2"},
+ {id:"ivory",name:"عاجی",bg:"#F4F0E6",panel:"#E6DDC9",accent:"#94702E",text:"#25231F"},
+ {id:"cosmic",name:"کیهانی",bg:"#1A102B",panel:"#34204D",accent:"#C9B2F0",text:"#F7F1FF"},
+ {id:"graphite",name:"گرافیتی",bg:"#17191B",panel:"#2B2F32",accent:"#C98C65",text:"#F2F2F0"}
 ];
-
-const lineTypes = [
-  { id: "heart", name: "خط قلب", color: "#F07878" },
-  { id: "head", name: "خط سر", color: "#75B9F2" },
-  { id: "life", name: "خط زندگی", color: "#73D49A" },
-  { id: "fate", name: "خط سرنوشت", color: "#D5A2F0" }
-] as const;
-
-type LineType = typeof lineTypes[number]["id"];
-type PalmLine = { id: string; type: LineType; x1: number; y1: number; x2: number; y2: number };
-
-const imageKey = (hand: "right" | "left") => "saved-palm-image-" + hand;
-const linesKey = (hand: "right" | "left") => "saved-palm-lines-" + hand;
-const traditionalMeanings: Record<LineType, string> = {
-heart: "در تعبیرهای سنتی، خط قلب نمادی برای موضوعات عاطفی دانسته می‌شود؛ این برداشت فرهنگی است و درباره روابط یا آینده نتیجه قطعی نمی‌دهد.",
-head: "در روایت‌های سنتی، خط سر را به شیوه فکر کردن و تصمیم‌گیری نسبت می‌دهند؛ این معنا پشتوانه تشخیصی یا علمی ندارد.",
-life: "در باورهای قدیمی، خط زندگی نمادی از سرزندگی و تجربه‌هاست؛ طول یا شکل آن طول عمر یا وضعیت سلامت را مشخص نمی‌کند.",
-fate: "در تعبیر سنتی، خط سرنوشت را به مسیر شغلی و مسئولیت‌ها پیوند می‌دهند؛ وجود یا نبود آن آینده را پیش‌بینی نمی‌کند."
-};
-
-export default function App() {
-  const [themeId, setThemeId] = useState("emerald");
-  const [speechOn, setSpeechOn] = useState(true);
-  const [speechRate, setSpeechRate] = useState(0.78);
-  const [speechPitch, setSpeechPitch] = useState(0.78);
-  const [speechVoices, setSpeechVoices] = useState<any[]>([]);
-  const [selectedVoice, setSelectedVoice] = useState<string | undefined>();
-  const [comparisonCounts, setComparisonCounts] = useState<Record<LineType, number>>({ heart: 0, head: 0, life: 0, fate: 0 });
-  const [comparisonImage, setComparisonImage] = useState<string | null>(null);
-  const [comparisonLines, setComparisonLines] = useState<PalmLine[]>([]);
-  const [settings, setSettings] = useState(false);
-  const [handImage, setHandImage] = useState<string | null>(null);
-  const [activeHand, setActiveHand] = useState<"right" | "left">("right");
-  const [handCounts, setHandCounts] = useState({ right: 0, left: 0 });
-  const [imageBusy, setImageBusy] = useState(false);
-  const [imageError, setImageError] = useState("");
-  const [pdfBusy, setPdfBusy] = useState(false);
-  const [pdfMessage, setPdfMessage] = useState("");
-  const [activeLine, setActiveLine] = useState<LineType>("heart");
-  const [annotations, setAnnotations] = useState<PalmLine[]>([]);
-  const [draftLine, setDraftLine] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
-  const [imageBox, setImageBox] = useState({ width: 0, height: 0 });
-  const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [navigationMode, setNavigationMode] = useState(false);
-  const [editingEndpoint, setEditingEndpoint] = useState<{ lineId: string; endpoint: "start" | "end" } | null>(null);
-  const gestureRef = useRef<any>(null);
-  const theme = themes.find(t => t.id === themeId) || themes[0];
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const [savedTheme, savedSpeech, savedImage, savedLines] = await Promise.all([
-          AsyncStorage.getItem("app-theme"),
-          AsyncStorage.getItem("speech-enabled"),
-          AsyncStorage.getItem(imageKey(activeHand)).then(value => value || AsyncStorage.getItem("saved-palm-image")),
-          AsyncStorage.getItem(linesKey(activeHand)).then(value => value || AsyncStorage.getItem("saved-palm-lines"))
-        ]);
-        if (savedTheme && themes.some(t => t.id === savedTheme)) setThemeId(savedTheme);
-        if (savedSpeech === "false") setSpeechOn(false);
-        if (savedSpeech === "true") setSpeechOn(true);
-        const [savedRate, savedPitch, savedVoice] = await Promise.all([AsyncStorage.getItem("speech-rate"), AsyncStorage.getItem("speech-pitch"), AsyncStorage.getItem("speech-voice")]);
-        if (savedRate) setSpeechRate(Math.max(0.55, Math.min(1.05, Number(savedRate) || 0.78)));
-        if (savedPitch) setSpeechPitch(Math.max(0.65, Math.min(1.15, Number(savedPitch) || 0.78)));
-        if (savedVoice) setSelectedVoice(savedVoice);
-        const voices = await Speech.getAvailableVoicesAsync().catch(() => []);
-        const faVoices = voices.filter((v: any) => String(v.language || "").toLowerCase().startsWith("fa"));
-        setSpeechVoices(faVoices);
-        const savedVoiceAvailable = savedVoice && faVoices.some((voice: any) => voice.identifier === savedVoice);
-        if (savedVoiceAvailable) setSelectedVoice(savedVoice);
-        else if (faVoices.length) {
-          setSelectedVoice(faVoices[0].identifier);
-          await AsyncStorage.setItem("speech-voice", faVoices[0].identifier);
-        } else {
-          setSelectedVoice(undefined);
-          await AsyncStorage.removeItem("speech-voice");
-        }
-        if (savedImage) {
-          const info = await FileSystem.getInfoAsync(savedImage);
-          if (info.exists) {
-            setHandImage(savedImage);
-            if (savedLines) {
-              try {
-                const parsed = JSON.parse(savedLines);
-                if (Array.isArray(parsed)) {
-                  const validLines = parsed.filter((line: any) => line && ["heart", "head", "life", "fate"].includes(line.type) && [line.x1, line.y1, line.x2, line.y2].every((v: any) => typeof v === "number" && Number.isFinite(v)));
-                  setAnnotations(validLines);
-                  setHandCounts(previous => ({ ...previous, [activeHand]: validLines.length }));
-                }
-              } catch {
-                await AsyncStorage.removeItem(linesKey(activeHand));
-              }
-            }
-          } else {
-            await Promise.all([AsyncStorage.removeItem(imageKey(activeHand)), AsyncStorage.removeItem(linesKey(activeHand))]);
-          }
-        }
-      } catch {
-        setImageError("بازیابی اطلاعات ذخیره‌شده انجام نشد.");
-      }
-    })();
-  }, []);
-
-  const chooseTheme = async (id: string) => {
-    setThemeId(id);
-    await AsyncStorage.setItem("app-theme", id);
-  };
-
-  const speak = (message: string) => {
-    if (!speechOn) return;
-    Speech.stop();
-    Speech.speak(message, { language: "fa-IR", rate: speechRate, pitch: speechPitch, voice: selectedVoice });
-  };
-
-  const selectHandImage = async (fromCamera: boolean) => {
-    setImageError("");
-    try {
-      const permission = fromCamera
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        setImageError("برای انتخاب یا ثبت تصویر، اجازه دسترسی لازم است.");
-        return;
-      }
-
-      const result = fromCamera
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [4, 5], quality: 0.9 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [4, 5], quality: 0.9 });
-
-      if (result.canceled || !result.assets?.[0]?.uri) return;
-
-      setImageBusy(true);
-      const sourceUri = result.assets[0].uri;
-      const directory = FileSystem.documentDirectory;
-      if (!directory) throw new Error("فضای ذخیره‌سازی در دسترس نیست.");
-      const destination = directory + "palm-" + Date.now() + ".jpg";
-      await FileSystem.copyAsync({ from: sourceUri, to: destination });
-
-      if (handImage && handImage.startsWith(directory)) {
-        await FileSystem.deleteAsync(handImage, { idempotent: true }).catch(() => undefined);
-      }
-      await AsyncStorage.setItem(imageKey(activeHand), destination);
-      await AsyncStorage.removeItem(linesKey(activeHand));
-      setAnnotations([]);
-      setHandImage(destination);
-      setDraftLine(null);
-    } catch {
-      setImageError("ذخیره تصویر انجام نشد. دوباره تلاش کنید.");
-    } finally {
-      setImageBusy(false);
-    }
-  };
-
-  const removeHandImage = async () => {
-    if (handImage && FileSystem.documentDirectory && handImage.startsWith(FileSystem.documentDirectory)) {
-      await FileSystem.deleteAsync(handImage, { idempotent: true }).catch(() => undefined);
-    }
-    await Promise.all([AsyncStorage.removeItem(imageKey(activeHand)), AsyncStorage.removeItem(linesKey(activeHand))]);
-    setHandImage(null);
-    setAnnotations([]);
-    setHandCounts(previous => ({ ...previous, [activeHand]: 0 }));
-    setDraftLine(null);
-    setImageError("");
-  };
-
-  const switchHand = async (nextHand: "right" | "left") => {
-    if (nextHand === activeHand) return;
-    try {
-      if (handImage) await AsyncStorage.setItem(imageKey(activeHand), handImage);
-      await AsyncStorage.setItem(linesKey(activeHand), JSON.stringify(annotations));
-      setHandCounts(previous => ({ ...previous, [activeHand]: annotations.length }));
-      const values = await Promise.all([AsyncStorage.getItem(imageKey(nextHand)), AsyncStorage.getItem(linesKey(nextHand))]);
-      let nextImage: string | null = null;
-      if (values[0]) { const info = await FileSystem.getInfoAsync(values[0]); if (info.exists) nextImage = values[0]; else await AsyncStorage.removeItem(imageKey(nextHand)); }
-      let nextLines: PalmLine[] = [];
-      if (nextImage && values[1]) { try { const parsed = JSON.parse(values[1]); if (Array.isArray(parsed)) nextLines = parsed; } catch { await AsyncStorage.removeItem(linesKey(nextHand)); } }
-      setActiveHand(nextHand); setHandImage(nextImage); setAnnotations(nextLines);
-      setHandCounts(previous => ({ ...previous, [nextHand]: nextLines.length }));
-      setDraftLine(null); setPdfMessage(""); setImageError(""); setZoom(1); setPan({ x: 0, y: 0 });
-    } catch { setImageError("تعویض دست انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید."); }
-  };
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const otherHand = activeHand === "right" ? "left" : "right";
-        const [rawImage, rawLines] = await Promise.all([AsyncStorage.getItem(imageKey(otherHand)), AsyncStorage.getItem(linesKey(otherHand))]);
-        let validImage: string | null = null;
-        if (rawImage) {
-          const info = await FileSystem.getInfoAsync(rawImage);
-          if (info.exists) validImage = rawImage;
-          else await AsyncStorage.removeItem(imageKey(otherHand));
-        }
-        let other: PalmLine[] = [];
-        try {
-          const parsed = rawLines ? JSON.parse(rawLines) : [];
-          if (Array.isArray(parsed)) other = parsed.filter(line => line && ["heart", "head", "life", "fate"].includes(line.type));
-        } catch { await AsyncStorage.removeItem(linesKey(otherHand)); }
-        const counts: Record<LineType, number> = { heart: 0, head: 0, life: 0, fate: 0 };
-        other.forEach(line => { counts[line.type] += 1; });
-        if (!cancelled) {
-          setComparisonImage(validImage);
-          setComparisonLines(other);
-          setComparisonCounts(counts);
-          setHandCounts(previous => ({ ...previous, [otherHand]: other.length }));
-        }
-      } catch {
-        if (!cancelled) {
-          setComparisonImage(null);
-          setComparisonLines([]);
-          setComparisonCounts({ heart: 0, head: 0, life: 0, fate: 0 });
-        }
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [activeHand, annotations]);
-  const lineCount = (type: LineType) => annotations.filter(line => line.type === type).length;
-
-  const imageOffset = () => ({
-    x: (imageBox.width - imageBox.width * zoom) / 2 + pan.x,
-    y: (imageBox.height - imageBox.height * zoom) / 2 + pan.y
-  });
-
-  const pointFromEvent = (event: any) => {
-    const offset = imageOffset();
-    return {
-      x: Math.max(0, Math.min(1, (event.nativeEvent.locationX - offset.x) / Math.max(1, imageBox.width * zoom))),
-      y: Math.max(0, Math.min(1, (event.nativeEvent.locationY - offset.y) / Math.max(1, imageBox.height * zoom)))
-    };
-  };
-
-  const touchDistance = (touches: any[]) => {
-    if (!touches || touches.length < 2) return 0;
-    const dx = touches[0].pageX - touches[1].pageX;
-    const dy = touches[0].pageY - touches[1].pageY;
-    return Math.sqrt(dx * dx + dy * dy);
-  };
-
-  const startDrawing = (event: any) => {
-    const touches = event.nativeEvent.touches || [];
-    if (navigationMode) {
-      gestureRef.current = {
-        mode: "navigate",
-        zoom,
-        pan,
-        distance: touchDistance(touches)
-      };
-      return;
-    }
-    const p = pointFromEvent(event);
-    const offset = imageOffset();
-    const sx = event.nativeEvent.locationX;
-    const sy = event.nativeEvent.locationY;
-    let nearest: { lineId: string; endpoint: "start" | "end"; distance: number } | null = null;
-    annotations.forEach(line => {
-      (["start", "end"] as const).forEach(endpoint => {
-        const x = offset.x + (endpoint === "start" ? line.x1 : line.x2) * imageBox.width * zoom;
-        const y = offset.y + (endpoint === "start" ? line.y1 : line.y2) * imageBox.height * zoom;
-        const distance = Math.hypot(sx - x, sy - y);
-        if (distance < 26 && (!nearest || distance < nearest.distance)) nearest = { lineId: line.id, endpoint, distance };
-      });
-    });
-    if (nearest) {
-      setEditingEndpoint({ lineId: nearest.lineId, endpoint: nearest.endpoint });
-      gestureRef.current = { mode: "edit", lineId: nearest.lineId, endpoint: nearest.endpoint };
-      return;
-    }
-    setEditingEndpoint(null);
-    setDraftLine({ x1: p.x, y1: p.y, x2: p.x, y2: p.y });
-    gestureRef.current = { mode: "draw" };
-  };
-
-  const moveDrawing = (event: any) => {
-    const gesture = gestureRef.current;
-    const touches = event.nativeEvent.touches || [];
-    if (gesture?.mode === "navigate") {
-      const distance = touchDistance(touches);
-      if (touches.length >= 2 && distance > 0) {
-        const nextZoom = Math.max(1, Math.min(4, gesture.zoom * distance / Math.max(1, gesture.distance || distance)));
-        setZoom(nextZoom);
-      } else if (touches.length === 1) {
-        const dx = event.nativeEvent.locationX - (gesture.lastX ?? event.nativeEvent.locationX);
-        const dy = event.nativeEvent.locationY - (gesture.lastY ?? event.nativeEvent.locationY);
-        gesture.lastX = event.nativeEvent.locationX;
-        gesture.lastY = event.nativeEvent.locationY;
-        setPan(previous => ({ x: previous.x + dx, y: previous.y + dy }));
-      }
-      return;
-    }
-    const p = pointFromEvent(event);
-    if (gesture?.mode === "edit" && gesture.lineId) {
-      setAnnotations(previous => previous.map(line => line.id !== gesture.lineId ? line :
-        gesture.endpoint === "start" ? { ...line, x1: p.x, y1: p.y } : { ...line, x2: p.x, y2: p.y }));
-      return;
-    }
-    if (gesture?.mode === "draw" && draftLine) {
-      setDraftLine(previous => previous ? { ...previous, x2: p.x, y2: p.y } : null);
-    }
-  };
-
-  const finishDrawing = (event: any) => {
-    const gesture = gestureRef.current;
-    if (gesture?.mode === "draw" && draftLine) {
-      const p = pointFromEvent(event);
-      const completed = { ...draftLine, x2: p.x, y2: p.y };
-      const distance = Math.hypot(completed.x2 - completed.x1, completed.y2 - completed.y1);
-      if (distance > 0.012) {
-        setAnnotations(previous => [...previous, { ...completed, id: String(Date.now()), type: activeLine }]);
-      }
-    }
-    setDraftLine(null);
-    setEditingEndpoint(null);
-    gestureRef.current = null;
-  };
-
-  const changeZoom = (delta: number) => setZoom(value => Math.max(1, Math.min(4, Number((value + delta).toFixed(2)))));
-  const resetView = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
-  };
-
-  const undoLine = () => setAnnotations(previous => previous.slice(0, -1));
-  const clearLines = () => {
-    setAnnotations([]);
-    setDraftLine(null);
-  };
-
-  useEffect(() => {
-    if (handImage) { AsyncStorage.setItem(linesKey(activeHand), JSON.stringify(annotations)).catch(() => setImageError("ذخیره خطوط انجام نشد.")); setHandCounts(previous => ({ ...previous, [activeHand]: annotations.length })); }
-  }, [annotations, handImage, activeHand]);
-
-
-  const createPdfReport = async () => {
-    if (!handImage) {
-      setPdfMessage("ابتدا تصویر کف دست را انتخاب کنید.");
-      return;
-    }
-    setPdfBusy(true);
-    setPdfMessage("");
-    try {
-      const base64 = await FileSystem.readAsStringAsync(handImage, {
-        encoding: FileSystem.EncodingType.Base64
-      });
-      const svgLines = annotations.map(line => {
-        const info = lineTypes.find(item => item.id === line.type);
-        const color = info?.color || "#333333";
-        const x1 = line.x1 * 1000;
-        const y1 = line.y1 * 1250;
-        const x2 = line.x2 * 1000;
-        const y2 = line.y2 * 1250;
-        const mx = (x1 + x2) / 2;
-        const my = (y1 + y2) / 2;
-        return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + color + '" stroke-width="9" stroke-linecap="round"/>' +
-          '<circle cx="' + x1 + '" cy="' + y1 + '" r="12" fill="' + color + '"/>' +
-          '<circle cx="' + x2 + '" cy="' + y2 + '" r="12" fill="' + color + '"/>' +
-          '<text x="' + mx + '" y="' + (my - 18) + '" fill="' + color + '" font-size="28" font-weight="bold" text-anchor="middle">' + (info?.name || "") + '</text>';
-      }).join("");
-      const legend = lineTypes.map(item => {
-        const count = annotations.filter(line => line.type === item.id).length;
-        return '<div class="legend"><span class="dot" style="background:' + item.color + '"></span><span>' + item.name + ' : ' + count + '</span></div>';
-      }).join("");
-      const dateText = new Date().toLocaleDateString("fa-IR");
-      const handLabel = activeHand === "right" ? "دست راست" : "دست چپ";
-      const pdfInterpretations = lineTypes.map(item => '<p><strong>' + item.name + ':</strong> ' + (annotations.some(line => line.type === item.id) ? traditionalMeanings[item.id] : "برای این خط موردی ثبت نشده است.") + '</p>').join("");
-      const pdfComparison = lineTypes.map(item => '<p>' + item.name + ': ' + handLabel + ' = ' + annotations.filter(line => line.type === item.id).length + ' | دست مقابل = ' + comparisonCounts[item.id] + '</p>').join("");
-      const html = '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><style>' +
-        '@page{size:A4;margin:18mm}body{font-family:Tahoma,Arial,sans-serif;color:#242424;direction:rtl;text-align:right;font-size:12px;line-height:1.9}' +
-        'h1{font-size:24px;color:' + theme.accent + ';margin:0 0 4px}h2{font-size:15px;margin:18px 0 8px;color:#333}' +
-        '.meta{color:#666;border-bottom:1px solid #ddd;padding-bottom:10px}.photo{position:relative;width:100%;margin:16px auto;text-align:center}' +
-        '.photo img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain}.overlay{position:absolute;inset:0;width:100%;height:100%}' +
-        '.legend-wrap{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}.legend{display:flex;align-items:center;gap:6px;min-width:42%}.dot{display:inline-block;width:10px;height:10px;border-radius:50%}' +
-        '.note{background:#f3f1eb;border-right:4px solid ' + theme.accent + ';padding:10px;margin-top:16px}.small{font-size:10px;color:#666;margin-top:18px}' +
-        '</style></head><body><h1>گزارش ثبت و ترسیم کف دست</h1><div class="meta">تاریخ تهیه: ' + dateText + ' | فضای کاری: ' + handLabel + ' | نسخه برنامه: ۰٫۸٫۰</div>' +
-        '<h2>تصویر و خطوط ثبت‌شده</h2><div class="photo"><img src="data:image/jpeg;base64,' + base64 + '"/><svg class="overlay" viewBox="0 0 1000 1250" preserveAspectRatio="none">' + svgLines + '</svg></div>' +
-        '<h2>راهنمای خطوط</h2><div class="legend-wrap">' + legend + '</div>' + '<h2>برداشت‌های سنتی (فرهنگی و سرگرمی)</h2>' + pdfInterpretations +
-        '<h2>مقایسه تعداد ترسیم‌های دو دست</h2>' + pdfComparison +
-        '<p>تعداد کل خطوط ترسیم‌شده: ' + annotations.length + '</p>' +
-        '<div class="note"><strong>یادآوری مهم:</strong> این گزارش صرفاً برای ثبت تصویر و ترسیم دستی و آشنایی فرهنگی و سرگرمی تهیه شده است. کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. هیچ نتیجه قطعی یا پزشکی از خطوط دست قابل استنتاج نیست.</div>' +
-        '<div class="small">طراحی و ایده‌پردازی: Mehdi Fatahi<br/>تصویر و گزارش در فضای داخلی همین دستگاه تهیه می‌شوند. برنامه تصویر را خودکار به سرور ارسال نمی‌کند.</div></body></html>';
-      const generated = await Print.printToFileAsync({ html, width: 595, height: 842, margins: { top: 36, right: 36, bottom: 36, left: 36 } });
-      if (!generated?.uri) throw new Error("ساخت فایل PDF ناموفق بود.");
-      const directory = FileSystem.documentDirectory;
-      if (!directory) throw new Error("فضای ذخیره‌سازی در دسترس نیست.");
-      const savedUri = directory + "PalmReport-" + Date.now() + ".pdf";
-      await FileSystem.copyAsync({ from: generated.uri, to: savedUri });
-      await FileSystem.deleteAsync(generated.uri, { idempotent: true }).catch(() => undefined);
-      setPdfMessage("گزارش PDF با موفقیت در فضای داخلی برنامه ذخیره شد.");
-      try {
-        const available = await Sharing.isAvailableAsync();
-        if (available) {
-          await Sharing.shareAsync(savedUri, {
-            mimeType: "application/pdf",
-            dialogTitle: "گزارش رازهای کف دست"
-          });
-          setPdfMessage("گزارش PDF ذخیره شد. در صورت تمایل آن را از منوی اشتراک‌گذاری ارسال کنید.");
-        } else {
-          setPdfMessage("گزارش PDF ذخیره شد؛ قابلیت اشتراک‌گذاری در این دستگاه در دسترس نیست.");
-        }
-      } catch {
-        setPdfMessage("گزارش PDF ساخته و ذخیره شد، اما منوی اشتراک‌گذاری باز نشد. فایل در فضای داخلی برنامه باقی است.");
-      }
-    } catch (error) {
-      setPdfMessage("ساخت یا ذخیره گزارش PDF انجام نشد. فضای خالی دستگاه و دسترسی فایل را بررسی کنید.");
-    } finally {
-      setPdfBusy(false);
-    }
-  };
-
-  const card = (title: string, body: string) => (
-    <View style={[styles.card, { backgroundColor: theme.panel }]}>
-      <Text style={[styles.cardTitle, { color: theme.accent }]}>{title}</Text>
-      <Text style={[styles.body, { color: theme.text }]}>{body}</Text>
+const positions = ["گذشته","اکنون","مسیر پیش‌رو"];
+const shuffle = <T,>(items:T[]) => { const a=[...items]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+export default function App(){
+ const [themeId,setThemeId]=useState("emerald");
+ const [mode,setMode]=useState<"single"|"three">("single");
+ const [reading,setReading]=useState<Reading|null>(null);
+ const [history,setHistory]=useState<Reading[]>([]);
+ const [showHistory,setShowHistory]=useState(false);
+ const [settings,setSettings]=useState(false);
+ const [speechOn,setSpeechOn]=useState(true);
+ const [busy,setBusy]=useState(true);
+ const theme=themes.find(t=>t.id===themeId)||themes[0];
+ useEffect(()=>{(async()=>{try{const [t,h,s]=await Promise.all([AsyncStorage.getItem("tarot-theme"),AsyncStorage.getItem("tarot-history"),AsyncStorage.getItem("tarot-speech")]);if(t&&themes.some(x=>x.id===t))setThemeId(t);if(h){const parsed=JSON.parse(h);if(Array.isArray(parsed))setHistory(parsed.slice(0,40));}if(s==="false")setSpeechOn(false);}catch{}finally{setBusy(false);}})();},[]);
+ const persistHistory=async(next:Reading[])=>{setHistory(next);await AsyncStorage.setItem("tarot-history",JSON.stringify(next));};
+ const draw=async()=>{const count=mode==="single"?1:3;const selected=shuffle(tarotDeck).slice(0,count).map((card,i)=>({...card,reversed:Math.random()<0.28,position:count===1?"کارت راهنما":positions[i]}));const item:Reading={id:String(Date.now()),date:new Date().toLocaleDateString("fa-IR"),mode,cards:selected};setReading(item);setShowHistory(false);await persistHistory([item,...history].slice(0,40));};
+ const speak=(card:DrawnCard)=>{if(!speechOn)return;Speech.stop();Speech.speak(card.name+". "+(card.reversed?"معکوس. ":"مستقیم. ")+(card.reversed?card.reversed:card.upright),{language:"fa-IR",rate:0.82,pitch:0.82});};
+ const speakMeaning=(card:DrawnCard)=>{if(!speechOn)return;Speech.stop();Speech.speak(card.name+". "+(card.reversed?"در حالت معکوس: ":"در حالت مستقیم: ")+(card.reversed?card.reversed:card.upright),{language:"fa-IR",rate:0.82,pitch:0.82});};
+ const chooseTheme=async(id:string)=>{setThemeId(id);await AsyncStorage.setItem("tarot-theme",id);};
+ const clearHistory=async()=>{await persistHistory([]);setReading(null);};
+ const cardCount=useMemo(()=>tarotDeck.length,[]);
+ if(busy)return <SafeAreaView style={[styles.center,{backgroundColor:theme.bg}]}><ActivityIndicator color={theme.accent}/><Text style={{color:theme.text,marginTop:12}}>در حال آماده‌سازی کارت‌ها…</Text></SafeAreaView>;
+ return <SafeAreaView style={[styles.safe,{backgroundColor:theme.bg}]}>
+  <StatusBar style={themeId==="ivory"?"dark":"light"}/>
+  <ScrollView contentContainerStyle={styles.container}>
+   <View style={styles.top}>
+    <View><Text style={[styles.kicker,{color:theme.accent}]}>THE ART OF TAROT</Text><Text style={[styles.title,{color:theme.text}]}>رازهای تاروت</Text><Text style={[styles.subtitle,{color:theme.text}]}>۷۸ کارت برای تأمل، نمادشناسی و کشف زاویه‌های تازه</Text></View>
+    <Pressable onPress={()=>{setSettings(!settings);setShowHistory(false);}} style={[styles.iconButton,{borderColor:theme.accent}]}><Text style={{color:theme.accent,fontSize:21}}>⚙</Text></Pressable>
+   </View>
+   <View style={[styles.hero,{backgroundColor:theme.panel,borderColor:theme.accent}]}>
+    <Text style={[styles.heroSymbol,{color:theme.accent}]}>✧</Text>
+    <Text style={[styles.heroTitle,{color:theme.text}]}>هر کارت، یک روایت</Text>
+    <Text style={[styles.heroText,{color:theme.text}]}>کارت‌ها را با نیت تأمل انتخاب کن؛ تفسیرها بر پایه نمادها و سنت‌های تاروت هستند، نه پیش‌بینی قطعی آینده.</Text>
+    <View style={styles.stats}><View><Text style={[styles.statNum,{color:theme.accent}]}>{cardCount}</Text><Text style={[styles.statLabel,{color:theme.text}]}>کارت کامل</Text></View><View><Text style={[styles.statNum,{color:theme.accent}]}>۲۲</Text><Text style={[styles.statLabel,{color:theme.text}]}>آرکانای کبیر</Text></View><View><Text style={[styles.statNum,{color:theme.accent}]}>۵۶</Text><Text style={[styles.statLabel,{color:theme.text}]}>آرکانای صغیر</Text></View></View>
+   </View>
+   {settings? <View style={[styles.panel,{backgroundColor:theme.panel}]}>
+    <Text style={[styles.sectionTitle,{color:theme.text}]}>تنظیمات برنامه</Text><Text style={[styles.label,{color:theme.text}]}>انتخاب پوسته</Text>
+    <View style={styles.themeRow}>{themes.map(t=><Pressable key={t.id} onPress={()=>chooseTheme(t.id)} style={[styles.themeChip,{backgroundColor:t.bg,borderColor:themeId===t.id?theme.accent:"#777"}]}><Text style={{color:t.text,fontSize:12}}>{t.name}</Text></Pressable>)}</View>
+    <View style={styles.switchRow}><Text style={[styles.label,{color:theme.text}]}>خواندن تفسیر با صدای فارسی</Text><Switch value={speechOn} onValueChange={async v=>{setSpeechOn(v);await AsyncStorage.setItem("tarot-speech",String(v));}} trackColor={{true:theme.accent,false:"#777"}}/></View>
+    <Text style={[styles.smallNote,{color:theme.text}]}>صدای برنامه از موتور گفتار نصب‌شده روی گوشی استفاده می‌کند.</Text>
+    <Pressable onPress={()=>setSettings(false)} style={[styles.action,{backgroundColor:theme.accent}]}><Text style={styles.actionText}>بازگشت</Text></Pressable>
+   </View> : showHistory? <View style={[styles.panel,{backgroundColor:theme.panel}]}>
+    <View style={styles.rowBetween}><Text style={[styles.sectionTitle,{color:theme.text}]}>تاریخچه فال‌ها</Text><Pressable onPress={()=>setShowHistory(false)}><Text style={{color:theme.accent}}>بستن</Text></Pressable></View>
+    {history.length===0?<Text style={[styles.smallNote,{color:theme.text}]}>هنوز فالی ذخیره نشده است.</Text>:history.map(item=><Pressable key={item.id} onPress={()=>{setReading(item);setShowHistory(false);}} style={[styles.historyItem,{borderColor:theme.accent}]}><Text style={{color:theme.text,fontWeight:"700"}}>{item.mode==="single"?"فال تک‌کارت":"چیدمان سه‌کارت"} · {item.date}</Text><Text style={{color:theme.text,marginTop:5}}>{item.cards.map(c=>c.name+(c.reversed?" (معکوس)":"")).join("  •  ")}</Text></Pressable>)}
+    {history.length>0&&<Pressable onPress={clearHistory} style={[styles.secondaryAction,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>پاک‌کردن تاریخچه</Text></Pressable>}
+   </View> : <>
+    <View style={[styles.panel,{backgroundColor:theme.panel}]}>
+     <Text style={[styles.sectionTitle,{color:theme.text}]}>انتخاب چیدمان</Text>
+     <View style={styles.modeRow}><Pressable onPress={()=>setMode("single")} style={[styles.modeButton,{borderColor:theme.accent,backgroundColor:mode==="single"?theme.accent:"transparent"}]}><Text style={{color:mode==="single"?theme.bg:theme.text,fontWeight:"700"}}>تک‌کارت</Text><Text style={{color:mode==="single"?theme.bg:theme.text,fontSize:11,marginTop:4}}>یک پیام نمادین</Text></Pressable><Pressable onPress={()=>setMode("three")} style={[styles.modeButton,{borderColor:theme.accent,backgroundColor:mode==="three"?theme.accent:"transparent"}]}><Text style={{color:mode==="three"?theme.bg:theme.text,fontWeight:"700"}}>سه‌کارت</Text><Text style={{color:mode==="three"?theme.bg:theme.text,fontSize:11,marginTop:4}}>گذشته، اکنون، مسیر پیش‌رو</Text></Pressable></View>
+     <Pressable onPress={draw} style={[styles.action,{backgroundColor:theme.accent}]}><Text style={styles.actionText}>✦  انتخاب تصادفی کارت‌ها</Text></Pressable>
+     <Pressable onPress={()=>{setShowHistory(true);setReading(null);}} style={[styles.secondaryAction,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>مشاهده تاریخچه فال‌ها ({history.length})</Text></Pressable>
     </View>
-  );
-
-  const currentLineColor = lineTypes.find(item => item.id === activeLine)?.color || theme.accent;
-
-  return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
-      <StatusBar style={themeId === "ivory" ? "dark" : "light"} />
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.eyebrow, { color: theme.accent }]}>PALM INSIGHT • نسخه ۰٫۸٫۰</Text>
-        <Text style={[styles.title, { color: theme.text }]}>رازهای کف دست</Text>
-        <Text style={[styles.subtitle, { color: theme.text }]}>نگاهی فرهنگی و سرگرم‌کننده به نمادهای سنتی کف‌بینی</Text>
-
-        <View style={styles.actionRow}><Pressable onPress={() => switchHand("right")} style={[styles.smallButton, { backgroundColor: activeHand === "right" ? theme.accent : theme.panel }]}><Text style={styles.body}>دست راست</Text></Pressable><Pressable onPress={() => switchHand("left")} style={[styles.smallButton, { backgroundColor: activeHand === "left" ? theme.accent : theme.panel }]}><Text style={styles.body}>دست چپ</Text></Pressable></View>
-        <Text style={[styles.hint, { color: theme.text }]}>راست: {handCounts.right} خط ثبت‌شده • چپ: {handCounts.left} خط ثبت‌شده</Text>
-        <View style={[styles.card, { backgroundColor: theme.panel }]}>
-          <Text style={[styles.cardTitle, { color: theme.accent }]}>برداشت‌های سنتی خطوط دست فعال</Text>
-          {lineTypes.map(item => <View key={item.id} style={{ gap: 4, marginBottom: 8 }}>
-            <Text style={{ color: item.color, fontWeight: "700", textAlign: "right" }}>{item.name} • {lineCount(item.id)} مورد</Text>
-            <Text style={[styles.body, { color: theme.text }]}>{traditionalMeanings[item.id]}</Text>
-            <Pressable style={[styles.themeRow, { borderColor: item.color, backgroundColor: theme.bg }]} onPress={() => speak(item.name + ". " + traditionalMeanings[item.id])}>
-              <Text style={{ color: theme.text }}>شنیدن توضیح این خط</Text><Text style={{ color: item.color }}>▶ پخش</Text>
-            </Pressable>
-          </View>)}
-          <View style={styles.actionRow}>
-            <Pressable style={[styles.smallButton, { backgroundColor: theme.accent }]} onPress={() => speak(lineTypes.map(item => item.name + ". " + traditionalMeanings[item.id]).join(". "))}><Text style={styles.smallButtonText}>شنیدن همه توضیحات</Text></Pressable>
-            <Pressable style={[styles.smallButton, { backgroundColor: theme.bg }]} onPress={() => Speech.stop()}><Text style={[styles.body, { color: theme.text }]}>توقف صدا</Text></Pressable>
-          </View>
-          <Text style={[styles.hint, { color: theme.text }]}>این‌ها باورهای سنتی‌اند و تشخیص علمی یا پیش‌بینی آینده نیستند.</Text>
-        </View>
-        <View style={[styles.card, { backgroundColor: theme.panel }]}>
-          <Text style={[styles.cardTitle, { color: theme.accent }]}>مقایسه تصویری دو دست</Text>
-          <View style={styles.compareRow}>
-            <View style={styles.compareColumn}>
-              <Text style={[styles.compareTitle, { color: theme.text }]}>{activeHand === "right" ? "دست راست (فعال)" : "دست چپ (فعال)"}</Text>
-              {handImage ? <View style={styles.compareImageFrame}><Image source={{ uri: handImage }} style={styles.compareImage} resizeMode="contain" /><Svg pointerEvents="none" style={StyleSheet.absoluteFill} viewBox="0 0 100 125" preserveAspectRatio="none">{annotations.map(line => { const info = lineTypes.find(item => item.id === line.type); return <Line key={line.id} x1={line.x1 * 100} y1={line.y1 * 125} x2={line.x2 * 100} y2={line.y2 * 125} stroke={info?.color || "#FFFFFF"} strokeWidth="1.8" strokeLinecap="round" />; })}</Svg></View> : <View style={[styles.compareImageFrame, styles.compareEmpty]}><Text style={[styles.hint, { color: theme.text }]}>تصویری ثبت نشده</Text></View>}
-              <Text style={[styles.hint, { color: theme.text }]}>{annotations.length} خط ترسیم‌شده</Text>
-            </View>
-            <View style={styles.compareColumn}>
-              <Text style={[styles.compareTitle, { color: theme.text }]}>{activeHand === "right" ? "دست چپ" : "دست راست"}</Text>
-              {comparisonImage ? <View style={styles.compareImageFrame}><Image source={{ uri: comparisonImage }} style={styles.compareImage} resizeMode="contain" /><Svg pointerEvents="none" style={StyleSheet.absoluteFill} viewBox="0 0 100 125" preserveAspectRatio="none">{comparisonLines.map(line => { const info = lineTypes.find(item => item.id === line.type); return <Line key={line.id} x1={line.x1 * 100} y1={line.y1 * 125} x2={line.x2 * 100} y2={line.y2 * 125} stroke={info?.color || "#FFFFFF"} strokeWidth="1.8" strokeLinecap="round" />; })}</Svg></View> : <View style={[styles.compareImageFrame, styles.compareEmpty]}><Text style={[styles.hint, { color: theme.text }]}>تصویری ثبت نشده</Text></View>}
-              <Text style={[styles.hint, { color: theme.text }]}>{comparisonLines.length} خط ترسیم‌شده</Text>
-            </View>
-          </View>
-          {lineTypes.map(item => <Text key={item.id} style={[styles.body, { color: theme.text }]}>{item.name}: دست فعال {lineCount(item.id)} • دست مقابل {comparisonCounts[item.id]}</Text>)}
-          <Text style={[styles.hint, { color: theme.text }]}>تصاویر و خطوط ثبت‌شده کنار هم نمایش داده می‌شوند. این مقایسه صرفاً بصری و برای ثبت شخصی است و مبنای تشخیص علمی یا پیش‌بینی نیست.</Text>
-        </View>
-        <View style={[styles.hero, { borderColor: theme.accent }]}>
-          <Text style={[styles.heroMark, { color: theme.accent }]}>✧</Text>
-          <Text style={[styles.heroTitle, { color: theme.text }]}>ثبت تصویر کف دست</Text>
-          <Text style={[styles.body, { color: theme.text }]}>تصویر را با دوربین ثبت کنید یا از گالری انتخاب کنید. فایل در فضای داخلی همین برنامه ذخیره می‌شود و به سرور ارسال نمی‌شود.</Text>
-          <View style={styles.actionRow}>
-            <Pressable style={[styles.smallButton, { backgroundColor: theme.accent }]} onPress={() => selectHandImage(true)} disabled={imageBusy}>
-              <Text style={styles.smallButtonText}>باز کردن دوربین</Text>
-            </Pressable>
-            <Pressable style={[styles.smallButton, { backgroundColor: theme.accent }]} onPress={() => selectHandImage(false)} disabled={imageBusy}>
-              <Text style={styles.smallButtonText}>انتخاب از گالری</Text>
-            </Pressable>
-          </View>
-          {imageBusy && <ActivityIndicator color={theme.accent} />}
-          {handImage ? (
-            <View style={styles.previewWrap}>
-              <View
-                style={styles.imageStage}
-                onLayout={event => setImageBox({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}
-                onStartShouldSetResponder={() => true}
-                onMoveShouldSetResponder={() => true}
-                onResponderGrant={startDrawing}
-                onResponderMove={moveDrawing}
-                onResponderRelease={finishDrawing}
-                onResponderTerminate={() => { setDraftLine(null); setEditingEndpoint(null); gestureRef.current = null; }}
-              >
-                <View pointerEvents="none" style={{ position: "absolute", width: imageBox.width * zoom, height: imageBox.height * zoom, left: imageOffset().x, top: imageOffset().y }}>
-                <Image source={{ uri: handImage }} style={{ width: "100%", height: "100%" }} resizeMode="stretch" />
-                {imageBox.width > 0 && imageBox.height > 0 && (
-                  <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={imageBox.width * zoom} height={imageBox.height * zoom}>
-                    {annotations.map(line => {
-                      const info = lineTypes.find(item => item.id === line.type);
-                      return (
-                        <React.Fragment key={line.id}>
-                          <Line x1={line.x1 * imageBox.width * zoom} y1={line.y1 * imageBox.height * zoom} x2={line.x2 * imageBox.width * zoom} y2={line.y2 * imageBox.height * zoom} stroke={info?.color || "#FFFFFF"} strokeWidth="4" strokeLinecap="round" />
-                          <Circle cx={line.x1 * imageBox.width * zoom} cy={line.y1 * imageBox.height * zoom} r="5" fill={info?.color || "#FFFFFF"} />
-                          <Circle cx={line.x2 * imageBox.width * zoom} cy={line.y2 * imageBox.height * zoom} r="5" fill={info?.color || "#FFFFFF"} />
-                          <SvgText x={(line.x1 + line.x2) * imageBox.width * zoom / 2} y={(line.y1 + line.y2) * imageBox.height * zoom / 2 - 8} fill={info?.color || "#FFFFFF"} fontSize="12" fontWeight="bold">{info?.name || ""}</SvgText>
-                        </React.Fragment>
-                      );
-                    })}
-                    {draftLine && <Line x1={draftLine.x1 * imageBox.width * zoom} y1={draftLine.y1 * imageBox.height * zoom} x2={draftLine.x2 * imageBox.width * zoom} y2={draftLine.y2 * imageBox.height * zoom} stroke={currentLineColor} strokeWidth="4" strokeDasharray="7 5" strokeLinecap="round" />}
-                  </Svg>
-                )}
-                </View>
-              </View>
-              <View style={styles.actionRow}>
-                <Pressable onPress={() => setNavigationMode(false)} style={[styles.smallButton, { backgroundColor: !navigationMode ? theme.accent : theme.panel, borderWidth: 1, borderColor: theme.accent }]}>
-                  <Text style={[styles.body, { color: !navigationMode ? "#171717" : theme.text }]}>حالت ترسیم و اصلاح</Text>
-                </Pressable>
-                <Pressable onPress={() => setNavigationMode(true)} style={[styles.smallButton, { backgroundColor: navigationMode ? theme.accent : theme.panel, borderWidth: 1, borderColor: theme.accent }]}>
-                  <Text style={[styles.body, { color: navigationMode ? "#171717" : theme.text }]}>حالت جابه‌جایی و بزرگ‌نمایی</Text>
-                </Pressable>
-              </View>
-              <View style={styles.actionRow}>
-                <Pressable onPress={() => changeZoom(-0.25)} disabled={zoom <= 1} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent, opacity: zoom <= 1 ? 0.4 : 1 }]}>
-                  <Text style={[styles.body, { color: theme.text }]}>− کوچک‌نمایی</Text>
-                </Pressable>
-                <Pressable onPress={() => changeZoom(0.25)} disabled={zoom >= 4} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent, opacity: zoom >= 4 ? 0.4 : 1 }]}>
-                  <Text style={[styles.body, { color: theme.text }]}>+ بزرگ‌نمایی</Text>
-                </Pressable>
-                <Pressable onPress={resetView} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent }]}>
-                  <Text style={[styles.body, { color: theme.text }]}>بازنشانی</Text>
-                </Pressable>
-              </View>
-              <Text style={[styles.hint, { color: theme.text }]}>بزرگ‌نمایی: {Math.round(zoom * 100)}٪ • در حالت جابه‌جایی، یک انگشت تصویر را حرکت می‌دهد و دو انگشت بزرگ‌نمایی می‌کنند.</Text>
-              <Text style={[styles.body, { color: theme.text }]}>{navigationMode ? "حالت جابه‌جایی فعال است." : "برای اصلاح دقیق، در حالت ترسیم یکی از دو سر خط را لمس و جابه‌جا کنید؛ برای افزودن خط جدید از بخش خالی تصویر بکشید."}</Text>
-              <View style={styles.toolGrid}>
-                {lineTypes.map(item => (
-                  <Pressable key={item.id} onPress={() => setActiveLine(item.id)} style={[styles.toolButton, { borderColor: item.color, backgroundColor: activeLine === item.id ? item.color : theme.bg }]}>
-                    <Text style={{ color: activeLine === item.id ? "#171717" : theme.text, fontWeight: "700" }}>{item.name}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Text style={[styles.hint, { color: theme.text }]}>خط انتخاب‌شده: {lineTypes.find(item => item.id === activeLine)?.name} • تعداد خطوط ثبت‌شده: {annotations.length}</Text>
-              <View style={styles.actionRow}>
-                <Pressable onPress={undoLine} disabled={annotations.length === 0} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent, opacity: annotations.length ? 1 : 0.45 }]}>
-                  <Text style={[styles.body, { color: theme.text }]}>حذف آخرین خط</Text>
-                </Pressable>
-                <Pressable onPress={clearLines} disabled={annotations.length === 0} style={[styles.smallButton, { backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.accent, opacity: annotations.length ? 1 : 0.45 }]}>
-                  <Text style={[styles.body, { color: theme.text }]}>پاک‌کردن همه خطوط</Text>
-                </Pressable>
-              </View>
-              <Pressable disabled={pdfBusy} style={[styles.primary, { backgroundColor: theme.accent, opacity: pdfBusy ? 0.6 : 1 }]} onPress={createPdfReport}>
-                <Text style={styles.primaryText}>{pdfBusy ? "در حال تهیه گزارش..." : "ساخت و اشتراک گزارش PDF"}</Text>
-              </Pressable>
-              {!!pdfMessage && <Text style={[styles.hint, { color: theme.text }]}>{pdfMessage}</Text>}
-              <Pressable onPress={removeHandImage}>
-                <Text style={[styles.link, { color: theme.accent }]}>حذف تصویر و خطوط ذخیره‌شده</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Text style={[styles.hint, { color: theme.text }]}>هنوز تصویری انتخاب نشده است.</Text>
-          )}
-          {!!imageError && <Text style={styles.error}>{imageError}</Text>}
-        </View>
-
-        {card("راهنمای ترسیم", "یکی از چهار عنوان را انتخاب کنید و خط متناظر را با کشیدن انگشت روی تصویر مشخص کنید. خطوط و مختصات آن‌ها روی همین دستگاه ذخیره می‌شوند. برای اصلاح، آخرین خط را حذف و دوباره رسم کنید.")}
-        <Pressable style={[styles.primary, { backgroundColor: theme.accent }]} onPress={() => setSettings(!settings)}>
-          <Text style={styles.primaryText}>{settings ? "بستن تنظیمات" : "تنظیمات و انتخاب پوسته"}</Text>
-        </Pressable>
-
-        {settings && (
-          <View style={[styles.card, { backgroundColor: theme.panel }]}>
-            <Text style={[styles.cardTitle, { color: theme.accent }]}>انتخاب ظاهر برنامه</Text>
-            {themes.map(t => (
-              <Pressable key={t.id} onPress={() => chooseTheme(t.id)} style={[styles.themeRow, { borderColor: t.accent, backgroundColor: t.bg }]}>
-                <Text style={{ color: t.text, fontSize: 15 }}>{t.name}</Text>
-                <Text style={{ color: t.accent, fontWeight: "bold" }}>{themeId === t.id ? "✓ انتخاب شده" : "انتخاب"}</Text>
-              </Pressable>
-            ))}
-            <View style={styles.switchRow}>
-              <Text style={[styles.body, { color: theme.text }]}>راهنمای صوتی</Text>
-              <Switch value={speechOn} onValueChange={value => {
-                setSpeechOn(value);
-                AsyncStorage.setItem("speech-enabled", String(value)).catch(() => undefined);
-              }} />
-            </View>
-            <View style={styles.switchRow}><Text style={[styles.body, { color: theme.text }]}>سرعت گفتار: {speechRate.toFixed(2)}</Text><View style={styles.actionRow}>
-              <Pressable style={[styles.smallButton, { backgroundColor: theme.bg }]} onPress={() => { const v = Math.max(0.55, Number((speechRate - 0.05).toFixed(2))); setSpeechRate(v); AsyncStorage.setItem("speech-rate", String(v)); }}><Text style={[styles.body, { color: theme.text }]}>−</Text></Pressable>
-              <Pressable style={[styles.smallButton, { backgroundColor: theme.bg }]} onPress={() => { const v = Math.min(1.05, Number((speechRate + 0.05).toFixed(2))); setSpeechRate(v); AsyncStorage.setItem("speech-rate", String(v)); }}><Text style={[styles.body, { color: theme.text }]}>+</Text></Pressable></View></View>
-            <View style={styles.switchRow}><Text style={[styles.body, { color: theme.text }]}>زیر و بمی صدا: {speechPitch.toFixed(2)}</Text><View style={styles.actionRow}>
-              <Pressable style={[styles.smallButton, { backgroundColor: theme.bg }]} onPress={() => { const v = Math.max(0.65, Number((speechPitch - 0.05).toFixed(2))); setSpeechPitch(v); AsyncStorage.setItem("speech-pitch", String(v)); }}><Text style={[styles.body, { color: theme.text }]}>−</Text></Pressable>
-              <Pressable style={[styles.smallButton, { backgroundColor: theme.bg }]} onPress={() => { const v = Math.min(1.15, Number((speechPitch + 0.05).toFixed(2))); setSpeechPitch(v); AsyncStorage.setItem("speech-pitch", String(v)); }}><Text style={[styles.body, { color: theme.text }]}>+</Text></Pressable></View></View>
-            <Text style={[styles.hint, { color: theme.text }]}>صداهای فارسی موجود روی دستگاه:</Text>
-            {speechVoices.length === 0 && <Text style={[styles.hint, { color: theme.text }]}>موتور گفتار گوشی صدای فارسی قابل انتخابی گزارش نکرد. زبان و موتور گفتار فارسی را در تنظیمات Android بررسی کنید.</Text>}
-            {speechVoices.map((voice: any) => <Pressable key={voice.identifier} onPress={() => { setSelectedVoice(voice.identifier); AsyncStorage.setItem("speech-voice", voice.identifier); }} style={[styles.themeRow, { borderColor: theme.accent, backgroundColor: theme.bg }]}><Text style={{ color: theme.text, flex: 1 }}>{voice.name || voice.identifier} ({voice.language})</Text><Text style={{ color: theme.accent }}>{selectedVoice === voice.identifier ? "✓ انتخاب شده" : "انتخاب"}</Text></Pressable>)}
-            <Pressable onPress={() => speak("به برنامه رازهای کف دست خوش آمدید. این برنامه برای آشنایی فرهنگی و سرگرمی طراحی شده است.")}>
-              <Text style={[styles.link, { color: theme.accent }]}>پخش نمونه صدا</Text>
-            </Pressable>
-          </View>
-        )}
-
-        <Pressable style={[styles.primary, { backgroundColor: theme.panel, borderColor: theme.accent, borderWidth: 1 }]} onPress={() => speak("رازهای کف دست. طراحی و ایده‌پردازی: Mehdi Fatahi.")}>
-          <Text style={[styles.primaryText, { color: theme.text }]}>معرفی صوتی برنامه</Text>
-        </Pressable>
-
-        {card("درباره برنامه", "طراحی و ایده‌پردازی: Mehdi Fatahi")}
-        {card("یادآوری مهم", "کف‌بینی روش علمی اثبات‌شده‌ای برای شناخت شخصیت، پیش‌بینی آینده یا تشخیص سلامت نیست. مطالب برنامه صرفاً جنبه فرهنگی و سرگرمی دارند.")}
-        <Text style={[styles.footer, { color: theme.text }]}>نسخه ۰٫۸٫۰ • مقایسه تصویری دو دست و گزارش کامل‌تر</Text>
-      </ScrollView>
-    </SafeAreaView>
-  );
+    {reading&&<View style={styles.readingWrap}><Text style={[styles.sectionTitle,{color:theme.text}]}>چیدمان انتخاب‌شده</Text><Text style={[styles.smallNote,{color:theme.text,marginBottom:12}]}>{reading.date} · {reading.cards.length===1?"فال تک‌کارت":"چیدمان سه‌کارت"}</Text>
+     {reading.cards.map((card,index)=><View key={card.id+index} style={[styles.resultCard,{backgroundColor:theme.panel,borderColor:theme.accent}]}>
+      <View style={[styles.cardFace,{borderColor:theme.accent}]}>
+       <Text style={[styles.cardOrnament,{color:theme.accent}]}>✧</Text><Text style={[styles.cardSymbol,{color:theme.accent}]}>{card.symbol}</Text><Text style={[styles.cardName,{color:theme.text}]}>{card.name}</Text><Text style={[styles.cardEnglish,{color:theme.text}]}>{card.en}</Text><Text style={[styles.cardOrnament,{color:theme.accent}]}>✧</Text>
+      </View>
+      <Text style={[styles.position,{color:theme.accent}]}>{card.position} · {card.reversed?"معکوس":"مستقیم"}</Text>
+      <Text style={[styles.meaning,{color:theme.text}]}>{card.reversed?card.reversed:card.upright}</Text>
+      <Pressable onPress={()=>speakMeaning(card)} style={[styles.listen,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>▶ شنیدن تفسیر</Text></Pressable>
+     </View>)}
+     <Text style={[styles.disclaimer,{color:theme.text}]}>یادآوری: تاروت ابزاری نمادین و تفسیری برای سرگرمی و خوداندیشی است؛ نتیجه آن قطعیت ندارد و جایگزین قضاوت شخصی یا مشورت تخصصی نیست.</Text>
+    </View>}
+   </>}
+   <View style={styles.footer}><Text style={[styles.footerText,{color:theme.text}]}>طراحی و ایده: Mehdi Fatahi</Text><Text style={[styles.footerText,{color:theme.text}]}>نسخه آغازین تاروت · استفاده آفلاین</Text></View>
+  </ScrollView>
+ </SafeAreaView>;
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  container: { padding: 20, paddingBottom: 42, gap: 16 },
-  eyebrow: { fontSize: 11, letterSpacing: 2, textAlign: "center", marginTop: 16 },
-  title: { fontSize: 30, fontWeight: "800", textAlign: "center" },
-  subtitle: { fontSize: 14, textAlign: "center", opacity: 0.8, lineHeight: 23 },
-  hero: { borderWidth: 1, borderRadius: 22, padding: 18, alignItems: "center", gap: 12 },
-  heroMark: { fontSize: 42 },
-  heroTitle: { fontSize: 19, fontWeight: "700" },
-  card: { borderRadius: 18, padding: 18, gap: 10 },
-  cardTitle: { fontSize: 17, fontWeight: "700" },
-  body: { fontSize: 14, lineHeight: 25, textAlign: "right" },
-  primary: { borderRadius: 14, padding: 15, alignItems: "center" },
-  primaryText: { color: "#171717", fontSize: 15, fontWeight: "700" },
-  smallButton: { borderRadius: 12, paddingVertical: 12, paddingHorizontal: 10, alignItems: "center", justifyContent: "center", flex: 1 },
-  smallButtonText: { color: "#171717", fontSize: 13, fontWeight: "700" },
-  actionRow: { flexDirection: "row", gap: 10, width: "100%" },
-  previewWrap: { width: "100%", alignItems: "center", gap: 10 },
-  imageStage: { width: "100%", aspectRatio: 4 / 5, borderRadius: 14, overflow: "hidden", backgroundColor: "#00000022" },
-  preview: { width: "100%", height: "100%" },
-  compareRow: { flexDirection: "row", gap: 10, width: "100%" },
-  compareColumn: { flex: 1, minWidth: 0, gap: 6, alignItems: "center" },
-  compareTitle: { fontSize: 12, fontWeight: "700", textAlign: "center" },
-  compareImageFrame: { width: "100%", aspectRatio: 4 / 5, borderRadius: 10, overflow: "hidden", backgroundColor: "#00000022", position: "relative" },
-  compareImage: { width: "100%", height: "100%" },
-  compareEmpty: { alignItems: "center", justifyContent: "center", padding: 6 },
-  hint: { opacity: 0.78, fontSize: 13, textAlign: "center", lineHeight: 22 },
-  error: { color: "#FF7777", fontSize: 13, textAlign: "center" },
-  themeRow: { borderWidth: 1, borderRadius: 12, padding: 13, marginTop: 8, flexDirection: "row", justifyContent: "space-between" },
-  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 },
-  link: { fontWeight: "700", paddingTop: 10 },
-  toolGrid: { width: "100%", flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" },
-  toolButton: { borderWidth: 1.5, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, minWidth: "46%", alignItems: "center" },
-  footer: { textAlign: "center", fontSize: 11, opacity: 0.65, lineHeight: 20 }
+const styles=StyleSheet.create({
+ safe:{flex:1},container:{padding:18,paddingBottom:36},center:{flex:1,alignItems:"center",justifyContent:"center"},top:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:18},kicker:{fontSize:10,letterSpacing:3,fontWeight:"800"},title:{fontSize:30,fontWeight:"900",marginTop:5},subtitle:{fontSize:12,marginTop:5,opacity:.8},iconButton:{width:44,height:44,borderWidth:1,borderRadius:14,alignItems:"center",justifyContent:"center"},hero:{borderWidth:1,borderRadius:22,padding:20,alignItems:"center",marginBottom:16},heroSymbol:{fontSize:40},heroTitle:{fontSize:22,fontWeight:"800",marginTop:4},heroText:{fontSize:13,lineHeight:23,textAlign:"center",marginTop:9,opacity:.9},stats:{flexDirection:"row",justifyContent:"space-around",width:"100%",marginTop:20},statNum:{fontSize:23,fontWeight:"900",textAlign:"center"},statLabel:{fontSize:11,marginTop:3},panel:{borderRadius:20,padding:17,marginBottom:16},sectionTitle:{fontSize:19,fontWeight:"800",marginBottom:13},modeRow:{flexDirection:"row",gap:10},modeButton:{flex:1,borderWidth:1,borderRadius:14,padding:13,alignItems:"center"},action:{borderRadius:14,padding:15,alignItems:"center",marginTop:17},actionText:{color:"#172019",fontWeight:"900",fontSize:15},secondaryAction:{borderWidth:1,borderRadius:13,padding:12,alignItems:"center",marginTop:10},readingWrap:{marginTop:8},resultCard:{borderWidth:1,borderRadius:20,padding:15,marginBottom:13},cardFace:{borderWidth:1,borderRadius:14,minHeight:170,alignItems:"center",justifyContent:"center",padding:15,backgroundColor:"rgba(0,0,0,0.12)"},cardOrnament:{fontSize:22},cardSymbol:{fontSize:38,marginVertical:6},cardName:{fontSize:19,fontWeight:"900",textAlign:"center"},cardEnglish:{fontSize:11,opacity:.75,marginTop:5},position:{fontSize:13,fontWeight:"800",marginTop:13},meaning:{fontSize:14,lineHeight:25,marginTop:7},listen:{alignSelf:"flex-start",borderWidth:1,borderRadius:12,paddingVertical:8,paddingHorizontal:13,marginTop:12},disclaimer:{fontSize:11,lineHeight:20,opacity:.75,marginTop:5},footer:{alignItems:"center",marginTop:15,gap:5},footerText:{fontSize:11,opacity:.65},label:{fontSize:13,fontWeight:"700"},themeRow:{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:10},themeChip:{paddingVertical:9,paddingHorizontal:12,borderRadius:20,borderWidth:2},switchRow:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginTop:18},smallNote:{fontSize:12,lineHeight:21,opacity:.8},rowBetween:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},historyItem:{borderBottomWidth:1,paddingVertical:12}
 });

@@ -1,12 +1,13 @@
 {
   "name": "razhaye-kaf-dast",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "postinstall": "node scripts/fix-onnx-expo-autolinking.js"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

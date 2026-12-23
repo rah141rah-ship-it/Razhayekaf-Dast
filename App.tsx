@@ -5,7 +5,7 @@ import * as Speech from "expo-speech";
 import { StatusBar } from "expo-status-bar";
 import { tarotDeck, TarotCard } from "./src/tarot-data";
 
-type DrawnCard = TarotCard & { reversed: boolean; position: string };
+type DrawnCard = TarotCard & { isReversed: boolean; position: string };
 type Reading = { id: string; date: string; mode: "single" | "three"; cards: DrawnCard[] };
 const themes = [
  {id:"emerald",name:"زمردی",bg:"#071D18",panel:"#12382D",accent:"#D6B45D",text:"#F4F0E4"},
@@ -29,9 +29,9 @@ export default function App(){
  const theme=themes.find(t=>t.id===themeId)||themes[0];
  useEffect(()=>{(async()=>{try{const [t,h,s]=await Promise.all([AsyncStorage.getItem("tarot-theme"),AsyncStorage.getItem("tarot-history"),AsyncStorage.getItem("tarot-speech")]);if(t&&themes.some(x=>x.id===t))setThemeId(t);if(h){const parsed=JSON.parse(h);if(Array.isArray(parsed))setHistory(parsed.slice(0,40));}if(s==="false")setSpeechOn(false);}catch{}finally{setBusy(false);}})();},[]);
  const persistHistory=async(next:Reading[])=>{setHistory(next);await AsyncStorage.setItem("tarot-history",JSON.stringify(next));};
- const draw=async()=>{const count=mode==="single"?1:3;const selected=shuffle(tarotDeck).slice(0,count).map((card,i)=>({...card,reversed:Math.random()<0.28,position:count===1?"کارت راهنما":positions[i]}));const item:Reading={id:String(Date.now()),date:new Date().toLocaleDateString("fa-IR"),mode,cards:selected};setReading(item);setShowHistory(false);await persistHistory([item,...history].slice(0,40));};
- const speak=(card:DrawnCard)=>{if(!speechOn)return;Speech.stop();Speech.speak(card.name+". "+(card.reversed?"معکوس. ":"مستقیم. ")+(card.reversed?card.reversed:card.upright),{language:"fa-IR",rate:0.82,pitch:0.82});};
- const speakMeaning=(card:DrawnCard)=>{if(!speechOn)return;Speech.stop();Speech.speak(card.name+". "+(card.reversed?"در حالت معکوس: ":"در حالت مستقیم: ")+(card.reversed?card.reversed:card.upright),{language:"fa-IR",rate:0.82,pitch:0.82});};
+ const draw=async()=>{const count=mode==="single"?1:3;const selected=shuffle(tarotDeck).slice(0,count).map((card,i)=>({...card,isReversed:Math.random()<0.28,position:count===1?"کارت راهنما":positions[i]}));const item:Reading={id:String(Date.now()),date:new Date().toLocaleDateString("fa-IR"),mode,cards:selected};setReading(item);setShowHistory(false);await persistHistory([item,...history].slice(0,40));};
+ const speak=(card:DrawnCard)=>{if(!speechOn)return;Speech.stop();Speech.speak(card.name+". "+(card.isReversed?"معکوس. ":"مستقیم. ")+(card.isReversed?card.reversed:card.upright),{language:"fa-IR",rate:0.82,pitch:0.82});};
+ const speakMeaning=(card:DrawnCard)=>{if(!speechOn)return;Speech.stop();Speech.speak(card.name+". "+(card.isReversed?"در حالت معکوس: ":"در حالت مستقیم: ")+(card.isReversed?card.reversed:card.upright),{language:"fa-IR",rate:0.82,pitch:0.82});};
  const chooseTheme=async(id:string)=>{setThemeId(id);await AsyncStorage.setItem("tarot-theme",id);};
  const clearHistory=async()=>{await persistHistory([]);setReading(null);};
  const cardCount=useMemo(()=>tarotDeck.length,[]);
@@ -57,7 +57,7 @@ export default function App(){
     <Pressable onPress={()=>setSettings(false)} style={[styles.action,{backgroundColor:theme.accent}]}><Text style={styles.actionText}>بازگشت</Text></Pressable>
    </View> : showHistory? <View style={[styles.panel,{backgroundColor:theme.panel}]}>
     <View style={styles.rowBetween}><Text style={[styles.sectionTitle,{color:theme.text}]}>تاریخچه فال‌ها</Text><Pressable onPress={()=>setShowHistory(false)}><Text style={{color:theme.accent}}>بستن</Text></Pressable></View>
-    {history.length===0?<Text style={[styles.smallNote,{color:theme.text}]}>هنوز فالی ذخیره نشده است.</Text>:history.map(item=><Pressable key={item.id} onPress={()=>{setReading(item);setShowHistory(false);}} style={[styles.historyItem,{borderColor:theme.accent}]}><Text style={{color:theme.text,fontWeight:"700"}}>{item.mode==="single"?"فال تک‌کارت":"چیدمان سه‌کارت"} · {item.date}</Text><Text style={{color:theme.text,marginTop:5}}>{item.cards.map(c=>c.name+(c.reversed?" (معکوس)":"")).join("  •  ")}</Text></Pressable>)}
+    {history.length===0?<Text style={[styles.smallNote,{color:theme.text}]}>هنوز فالی ذخیره نشده است.</Text>:history.map(item=><Pressable key={item.id} onPress={()=>{setReading(item);setShowHistory(false);}} style={[styles.historyItem,{borderColor:theme.accent}]}><Text style={{color:theme.text,fontWeight:"700"}}>{item.mode==="single"?"فال تک‌کارت":"چیدمان سه‌کارت"} · {item.date}</Text><Text style={{color:theme.text,marginTop:5}}>{item.cards.map(c=>c.name+(c.isReversed?" (معکوس)":"")).join("  •  ")}</Text></Pressable>)}
     {history.length>0&&<Pressable onPress={clearHistory} style={[styles.secondaryAction,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>پاک‌کردن تاریخچه</Text></Pressable>}
    </View> : <>
     <View style={[styles.panel,{backgroundColor:theme.panel}]}>
@@ -71,8 +71,8 @@ export default function App(){
       <View style={[styles.cardFace,{borderColor:theme.accent}]}>
        <Text style={[styles.cardOrnament,{color:theme.accent}]}>✧</Text><Text style={[styles.cardSymbol,{color:theme.accent}]}>{card.symbol}</Text><Text style={[styles.cardName,{color:theme.text}]}>{card.name}</Text><Text style={[styles.cardEnglish,{color:theme.text}]}>{card.en}</Text><Text style={[styles.cardOrnament,{color:theme.accent}]}>✧</Text>
       </View>
-      <Text style={[styles.position,{color:theme.accent}]}>{card.position} · {card.reversed?"معکوس":"مستقیم"}</Text>
-      <Text style={[styles.meaning,{color:theme.text}]}>{card.reversed?card.reversed:card.upright}</Text>
+      <Text style={[styles.position,{color:theme.accent}]}>{card.position} · {card.isReversed?"معکوس":"مستقیم"}</Text>
+      <Text style={[styles.meaning,{color:theme.text}]}>{card.isReversed?card.reversed:card.upright}</Text>
       <Pressable onPress={()=>speakMeaning(card)} style={[styles.listen,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>▶ شنیدن تفسیر</Text></Pressable>
      </View>)}
      <Text style={[styles.disclaimer,{color:theme.text}]}>یادآوری: تاروت ابزاری نمادین و تفسیری برای سرگرمی و خوداندیشی است؛ نتیجه آن قطعیت ندارد و جایگزین قضاوت شخصی یا مشورت تخصصی نیست.</Text>

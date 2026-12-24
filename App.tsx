@@ -28,19 +28,44 @@ const artStyles = [
 
 function TarotArtwork({card,style}:{card:TarotCard;style:typeof artStyles[number]}){
  const seed=card.id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0);
+ const isMiniature=style.id==="miniature";
  const isMajor=card.group==="major";
  const rank=card.id.split("-")[1]||"major";
+ const suit=card.id.split("-")[0];
+ const palette=isMiniature
+  ? {bg:"#123B5A",panel:"#1B5870",gold:"#E9C46A",light:"#F6E8C8",red:"#B94B42",green:"#4C8A70"}
+  : {bg:"#E9D7AE",panel:"#D7B77E",gold:"#8D5A27",light:"#FFF1D0",red:"#A83C2F",green:"#56724B"};
+ const majorScenes:Record<string,string>={fool:"آغاز",magician:"آفرینش",priestess:"راز",empress:"باروری",emperor:"فرمانروایی",hierophant:"آموزش",lovers:"پیوند",chariot:"اراده",strength:"شجاعت",hermit:"خلوت",wheel:"چرخه",justice:"دادگری",hanged:"مکث",death:"دگرگونی",temperance:"تعادل",devil:"وابستگی",tower:"فروپاشی",star:"امید",moon:"ابهام",sun:"روشنایی",judgement:"بیداری",world:"کمال"};
+ const scene=majorScenes[card.id]||"نماد";
  const countMap:Record<string,number>={ace:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,page:1,knight:2,queen:3,king:4};
  const count=countMap[rank]||1;
- const motifColor=style.accent;
- const bg=style.surface;
- const points=Array.from({length:8},(_,i)=>{const a=(Math.PI*2*i)/8+(seed%7)*0.08;const r=i%2===0?57:43;return (150+Math.cos(a)*r)+","+(83+Math.sin(a)*r);}).join(" ");
+ const face=["page","knight","queen","king"].includes(rank);
+ const figureColor=rank==="queen"?"#B84B3C":rank==="king"?"#354F70":rank==="knight"?"#6C563D":"#54745A";
+ const symbol=card.symbol||"✦";
+ const points=Array.from({length:10},(_,i)=>{const a=(Math.PI*2*i)/10+(seed%9)*0.07;const r=i%2===0?57:47;return (150+Math.cos(a)*r)+","+(81+Math.sin(a)*r);}).join(" ");
  return <Svg width="100%" height={174} viewBox="0 0 300 174" style={{marginBottom:2}}>
-  <Rect x="7" y="5" width="286" height="164" rx={style.id==="minimal"?3:14} fill={bg} stroke={motifColor} strokeWidth={style.id==="minimal"?0.8:1.5}/>
-  {style.id!=="minimal"&&<Rect x="14" y="12" width="272" height="150" rx="9" fill="none" stroke={motifColor} strokeOpacity=".42"/>}
-  {isMajor?<><Circle cx="150" cy="82" r="61" fill="none" stroke={motifColor} strokeWidth="1.2"/><Circle cx="150" cy="82" r="48" fill="none" stroke={motifColor} strokeDasharray={style.id==="miniature"?"1 3":"3 5"} strokeWidth="1.4"/><Polygon points={points} fill="none" stroke={motifColor} strokeWidth="2"/>{Array.from({length:12},(_,i)=>{const a=(Math.PI*2*i)/12+(seed%5)*0.1;return <Line key={i} x1={150+Math.cos(a)*65} y1={82+Math.sin(a)*65} x2={150+Math.cos(a)*76} y2={82+Math.sin(a)*76} stroke={motifColor} strokeWidth="1.5"/>;})}<SvgText x="150" y="94" textAnchor="middle" fontSize="36" fontWeight="bold" fill={motifColor}>{card.symbol}</SvgText></>:<>{Array.from({length:count},(_,i)=>{const cols=count>6?4:count>3?3:count;const rows=Math.ceil(count/cols);const x=150+(i%cols-(cols-1)/2)*38;const y=82+(Math.floor(i/cols)-(rows-1)/2)*37;return <G key={i}><Circle cx={x} cy={y} r={style.id==="minimal"?9:13} fill="none" stroke={motifColor} strokeWidth="1.8"/><SvgText x={x} y={y+5} textAnchor="middle" fontSize="15" fill={motifColor}>{card.symbol}</SvgText></G>;})}<Line x1="150" y1="20" x2="150" y2="39" stroke={motifColor}/><Line x1="150" y1="125" x2="150" y2="153" stroke={motifColor}/></>}
-  {style.id==="miniature"&&<><Circle cx="27" cy="27" r="5" fill={motifColor}/><Circle cx="273" cy="27" r="5" fill={motifColor}/><Circle cx="27" cy="147" r="5" fill={motifColor}/><Circle cx="273" cy="147" r="5" fill={motifColor}/></>}
-  {style.id==="fantasy"&&Array.from({length:18},(_,i)=>{const x=(seed*7+i*47)%270+15;const y=(seed*11+i*29)%145+14;return <Circle key={i} cx={x} cy={y} r={i%3===0?1.8:1} fill={motifColor} opacity=".7"/>;})}
+  <Rect x="5" y="4" width="290" height="166" rx={isMiniature?4:12} fill={palette.bg} stroke={palette.gold} strokeWidth={isMiniature?3:2}/>
+  <Rect x="12" y="11" width="276" height="152" rx={isMiniature?2:8} fill="none" stroke={palette.gold} strokeWidth="1" strokeDasharray={isMiniature?"2 2":"none"}/>
+  {isMiniature&&Array.from({length:8},(_,i)=>{const x=28+i*35;return <G key={i}><Circle cx={x} cy="19" r="2" fill={palette.gold}/><Circle cx={x} cy="155" r="2" fill={palette.gold}/></G>;})}
+  {isMajor?<>
+   <Circle cx="150" cy="79" r="63" fill={palette.panel} stroke={palette.gold} strokeWidth="2"/>
+   <Circle cx="150" cy="79" r="55" fill="none" stroke={palette.gold} strokeWidth="1" strokeDasharray={isMiniature?"2 3":"5 4"}/>
+   <Polygon points={points} fill={isMiniature?"#245B70":"#F3E2BD"} stroke={palette.gold} strokeWidth="2"/>
+   <Circle cx="150" cy="65" r="16" fill={figureColor} stroke={palette.gold} strokeWidth="1.5"/>
+   <Polygon points="128,87 172,87 184,132 116,132" fill={figureColor} stroke={palette.gold} strokeWidth="1.5"/>
+   <Line x1="132" y1="98" x2="105" y2="122" stroke={palette.gold} strokeWidth="4"/>
+   <Line x1="168" y1="98" x2="195" y2="122" stroke={palette.gold} strokeWidth="4"/>
+   <Line x1="138" y1="130" x2="132" y2="150" stroke={figureColor} strokeWidth="7"/>
+   <Line x1="162" y1="130" x2="168" y2="150" stroke={figureColor} strokeWidth="7"/>
+   <SvgText x="150" y="72" textAnchor="middle" fontSize="12" fontWeight="bold" fill={palette.light}>{symbol}</SvgText>
+   <SvgText x="150" y="151" textAnchor="middle" fontSize="9" fontWeight="bold" fill={palette.gold}>{scene}</SvgText>
+  </>:<>
+   {face&&<><Circle cx="150" cy="51" r="15" fill={figureColor} stroke={palette.gold} strokeWidth="1.5"/><Polygon points="129,70 171,70 184,126 116,126" fill={figureColor} stroke={palette.gold} strokeWidth="1.5"/><Line x1="132" y1="84" x2="104" y2="112" stroke={palette.gold} strokeWidth="4"/><Line x1="168" y1="84" x2="196" y2="112" stroke={palette.gold} strokeWidth="4"/><Line x1="137" y1="125" x2="132" y2="151" stroke={figureColor} strokeWidth="7"/><Line x1="163" y1="125" x2="168" y2="151" stroke={figureColor} strokeWidth="7"/></>}
+   {Array.from({length:count},(_,i)=>{const cols=count>6?4:count>3?3:count;const rows=Math.ceil(count/cols);const x=150+(i%cols-(cols-1)/2)*38;const y=face?34+(Math.floor(i/cols)-(rows-1)/2)*29:80+(Math.floor(i/cols)-(rows-1)/2)*34;return <G key={i}><Circle cx={x} cy={y} r={face?7:13} fill={palette.panel} stroke={palette.gold} strokeWidth="1.5"/><SvgText x={x} y={y+4} textAnchor="middle" fontSize={face?9:15} fill={palette.gold}>{symbol}</SvgText></G>;})}
+   <Line x1="30" y1="145" x2="270" y2="145" stroke={palette.gold} strokeWidth="1"/>
+  </>}
+  <SvgText x="150" y="27" textAnchor="middle" fontSize="10" fontWeight="bold" fill={palette.gold}>{isMajor?"✦  آرکانای کبیر  ✦":card.suit||"آرکانای صغیر"}</SvgText>
+  <SvgText x="150" y="161" textAnchor="middle" fontSize="8" fill={palette.gold}>{isMiniature?"نقش و تذهیب ایرانی":"روایت کلاسیک تاروت"}</SvgText>
  </Svg>;
 }
 const shuffle = <T,>(items:T[]) => { const a=[...items]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };

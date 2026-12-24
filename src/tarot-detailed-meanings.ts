@@ -1,3 +1,5 @@
+import { tarotDeck } from "./tarot-data";
+
 export type DetailedTarotMeaning = {
   overview: string;
   upright: string;

@@ -5,13 +5,8 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "icon": "./assets/icon.png",
     "android": {
-      "package": "com.mehdifatahi.razhayetarot",
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#071D18"
-      }
+      "package": "com.mehdifatahi.razhayetarot"
     }
   }
 }

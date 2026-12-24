@@ -7,6 +7,7 @@ import Svg, { Circle, Line, Polygon, Rect, Text as SvgText, G } from "react-nati
 import { tarotDeck, TarotCard } from "./src/tarot-data";
 import { tarotSources, tarotEditorialMethod } from "./src/tarot-sources";
 import { tarotTraditionalMeanings } from "./src/tarot-traditional-meanings";
+import { detailedTarotMeanings } from "./src/tarot-detailed-meanings";
 import highPriestessArt from "./assets/cards/high-priestess.webp";
 import empressArt from "./assets/cards/empress.webp";
 import starArt from "./assets/cards/star.webp";
@@ -14,6 +15,24 @@ import queenCupsArt from "./assets/cards/queen-of-cups.webp";
 import queenWandsArt from "./assets/cards/queen-of-wands.webp";
 import sunArt from "./assets/cards/sun.webp";
 
+type DetailedMeaningViewProps = { cardId: string; color: string; accent: string; orientation?: "upright" | "reversed" };
+function DetailedMeaningView({cardId,color,accent,orientation}:DetailedMeaningViewProps){
+ const detail=detailedTarotMeanings[cardId];
+ if(!detail)return null;
+ const sections:[string,string][]=[
+  ["مفهوم و نماد کارت",detail.overview],
+  [orientation==="reversed"?"تفسیر این کارت · معکوس":"تفسیر این کارت · مستقیم",orientation==="reversed"?detail.reversed:detail.upright],
+  ["در روابط و احساسات",detail.relationships],
+  ["در کار و زندگی روزمره",detail.work],
+  ["پرسش برای تأمل",detail.reflection]
+ ];
+ return <View style={{marginTop:10}}>
+  {sections.map(([heading,body])=><View key={heading} style={{marginTop:10}}>
+   <Text style={{color:accent,fontSize:13,fontWeight:"900",marginBottom:4}}>{heading}</Text>
+   <Text style={{color,fontSize:13,lineHeight:24,textAlign:"justify"}}>{body}</Text>
+  </View>)}
+ </View>;
+}
 type DrawnCard = TarotCard & { isReversed: boolean; position: string };
 type Reading = { id: string; date: string; mode: "single" | "three"; cards: DrawnCard[] };
 const themes = [
@@ -157,6 +176,7 @@ export default function App(){
     <View style={styles.modeRow}>{([{id:"all",label:"همه"},{id:"major",label:"آرکانای کبیر"},{id:"minor",label:"آرکانای صغیر"}] as const).map(item=><Pressable key={item.id} onPress={()=>setDeckFilter(item.id)} style={[styles.filterButton,{borderColor:theme.accent,backgroundColor:deckFilter===item.id?theme.accent:"transparent"}]}><Text style={{color:deckFilter===item.id?theme.bg:theme.text,fontSize:11,fontWeight:"700"}}>{item.label}</Text></Pressable>)}</View>
     {selectedCard? <View style={[styles.selectedCard,{borderColor:theme.accent}]}>
       <Text style={[styles.cardSymbol,{color:theme.accent}]}>{selectedCard.symbol}</Text><Text style={[styles.cardName,{color:theme.text}]}>{selectedCard.name}</Text><Text style={[styles.cardEnglish,{color:theme.text}]}>{selectedCard.en}</Text>
+      <DetailedMeaningView cardId={selectedCard.id} color={theme.text} accent={theme.accent} />
       <Text style={[styles.position,{color:theme.accent}]}>برداشت تاریخی در سنت ویت (۱۹۱۱)</Text><Text style={[styles.meaning,{color:theme.text}]}>{tarotTraditionalMeanings[selectedCard.id] || "برای این کارت یادداشت تاریخی جداگانه ثبت نشده است."}</Text>
       <Text style={[styles.position,{color:theme.accent}]}>معنای نمادین · مستقیم</Text><Text style={[styles.meaning,{color:theme.text}]}>{selectedCard.upright}</Text>
       <Text style={[styles.position,{color:theme.accent}]}>معنای نمادین · معکوس</Text><Text style={[styles.meaning,{color:theme.text}]}>{selectedCard.reversed}</Text>
@@ -183,6 +203,7 @@ export default function App(){
       </View>
       <Text style={[styles.position,{color:theme.accent}]}>{card.position} · {card.isReversed?"معکوس":"مستقیم"}</Text>
       <Text style={[styles.meaning,{color:theme.text}]}>{card.isReversed?card.reversed:card.upright}</Text>
+      <DetailedMeaningView cardId={card.id} color={theme.text} accent={theme.accent} orientation={card.isReversed?"reversed":"upright"} />
       <Pressable onPress={()=>speakMeaning(card)} style={[styles.listen,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>▶ شنیدن تفسیر</Text></Pressable>
      </View>)}
      <Text style={[styles.disclaimer,{color:theme.text}]}>یادآوری: تاروت ابزاری نمادین و تفسیری برای سرگرمی و خوداندیشی است؛ نتیجه آن قطعیت ندارد و جایگزین قضاوت شخصی یا مشورت تخصصی نیست.</Text>

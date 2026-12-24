@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import Svg, { Circle, Line, Polygon, Rect } from "react-native-svg";
 import { tarotDeck, TarotCard } from "./src/tarot-data";
 import { tarotSources, tarotEditorialMethod } from "./src/tarot-sources";
+import { tarotTraditionalMeanings } from "./src/tarot-traditional-meanings";
 
 type DrawnCard = TarotCard & { isReversed: boolean; position: string };
 type Reading = { id: string; date: string; mode: "single" | "three"; cards: DrawnCard[] };
@@ -103,6 +104,7 @@ export default function App(){
     <View style={styles.modeRow}>{([{id:"all",label:"همه"},{id:"major",label:"آرکانای کبیر"},{id:"minor",label:"آرکانای صغیر"}] as const).map(item=><Pressable key={item.id} onPress={()=>setDeckFilter(item.id)} style={[styles.filterButton,{borderColor:theme.accent,backgroundColor:deckFilter===item.id?theme.accent:"transparent"}]}><Text style={{color:deckFilter===item.id?theme.bg:theme.text,fontSize:11,fontWeight:"700"}}>{item.label}</Text></Pressable>)}</View>
     {selectedCard? <View style={[styles.selectedCard,{borderColor:theme.accent}]}>
       <Text style={[styles.cardSymbol,{color:theme.accent}]}>{selectedCard.symbol}</Text><Text style={[styles.cardName,{color:theme.text}]}>{selectedCard.name}</Text><Text style={[styles.cardEnglish,{color:theme.text}]}>{selectedCard.en}</Text>
+      <Text style={[styles.position,{color:theme.accent}]}>برداشت تاریخی در سنت ویت (۱۹۱۱)</Text><Text style={[styles.meaning,{color:theme.text}]}>{tarotTraditionalMeanings[selectedCard.id] || "برای این کارت یادداشت تاریخی جداگانه ثبت نشده است."}</Text>
       <Text style={[styles.position,{color:theme.accent}]}>معنای نمادین · مستقیم</Text><Text style={[styles.meaning,{color:theme.text}]}>{selectedCard.upright}</Text>
       <Text style={[styles.position,{color:theme.accent}]}>معنای نمادین · معکوس</Text><Text style={[styles.meaning,{color:theme.text}]}>{selectedCard.reversed}</Text>
       <Pressable onPress={()=>setSelectedCard(null)} style={[styles.secondaryAction,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>بازگشت به فهرست</Text></Pressable>

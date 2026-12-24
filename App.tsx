@@ -45,7 +45,7 @@ function TarotArtwork({card,style}:{card:TarotCard;style:typeof artStyles[number
  const points=Array.from({length:10},(_,i)=>{const a=(Math.PI*2*i)/10+(seed%9)*0.07;const r=i%2===0?57:47;return (150+Math.cos(a)*r)+","+(81+Math.sin(a)*r);}).join(" ");
  return <Svg width="100%" height={174} viewBox="0 0 300 174" style={{marginBottom:2}}>
   <Rect x="5" y="4" width="290" height="166" rx={isMiniature?4:12} fill={palette.bg} stroke={palette.gold} strokeWidth={isMiniature?3:2}/>
-  <Rect x="12" y="11" width="276" height="152" rx={isMiniature?2:8} fill="none" stroke={palette.gold} strokeWidth="1" strokeDasharray={isMiniature?"2 2":"none"}/>
+  <Rect x="12" y="11" width="276" height="152" rx={isMiniature?2:8} fill="none" stroke={palette.gold} strokeWidth="1" strokeDasharray={isMiniature?"2 2":undefined}/>
   {isMiniature&&Array.from({length:8},(_,i)=>{const x=28+i*35;return <G key={i}><Circle cx={x} cy="19" r="2" fill={palette.gold}/><Circle cx={x} cy="155" r="2" fill={palette.gold}/></G>;})}
   {isMajor?<>
    <Circle cx="150" cy="79" r="63" fill={palette.panel} stroke={palette.gold} strokeWidth="2"/>

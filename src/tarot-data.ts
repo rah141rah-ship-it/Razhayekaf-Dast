@@ -1,6 +1,6 @@
 export type TarotCard = { id: string; name: string; en: string; group: "major" | "minor"; suit?: string; symbol: string; upright: string; reversed: string };
 
-const major: TarotCard[] = [
+const majorRows: [string, string, string, string, string, string][] = [
 ["fool","احمق","The Fool","☀","آغاز تازه، کنجکاوی، آزادی و آمادگی برای تجربه راهی ناشناخته.","شتاب‌زدگی، بی‌احتیاطی یا نادیده‌گرفتن پیامدها."],
 ["magician","جادوگر","The Magician","✦","تمرکز، مهارت، ابتکار و تبدیل ایده به عمل.","پراکنده‌کاری، استفاده نادرست از توانایی یا وعده‌های بی‌پشتوانه."],
 ["priestess","کاهنه اعظم","The High Priestess","☾","شهود، سکوت، شناخت درونی و توجه به آنچه هنوز آشکار نشده است.","ابهام، پنهان‌کاری یا بی‌توجهی به ندای درون."],
@@ -23,7 +23,8 @@ const major: TarotCard[] = [
 ["sun","خورشید","The Sun","☀","شفافیت، سرزندگی، موفقیت و لذت از دستاوردها.","خوش‌بینی افراطی یا تأخیر در دیده‌شدن نتیجه."],
 ["judgement","داوری","Judgement","♬","بازنگری، بیداری، پاسخ‌گویی و فرصتی برای شروع آگاهانه.","خودانتقادی شدید یا نادیده‌گرفتن درس گذشته."],
 ["world","جهان","The World","◎","تکمیل یک چرخه، یکپارچگی و رسیدن به مرحله‌ای تازه.","کار ناتمام یا دشواری در جمع‌بندی یک مسیر."]
-].map(([id,name,en,symbol,upright,reversed])=>({id,name,en,group:"major" as const,symbol,upright,reversed}));
+ ];
+const major: TarotCard[] = majorRows.map(([id,name,en,symbol,upright,reversed])=>({id,name,en,group:"major",symbol,upright,reversed}));
 
 const suits = [
 { id:"wands", name:"چوب‌دست", symbol:"🔥", theme:"انرژی، خلاقیت و اقدام", upright:"انرژی تازه، انگیزه، خلاقیت و برداشتن یک گام عملی.", reversed:"بی‌حوصلگی، شتاب‌زدگی یا پراکندگی انرژی." },
@@ -31,7 +32,7 @@ const suits = [
 { id:"swords", name:"شمشیر", symbol:"⚔", theme:"اندیشه و تصمیم", upright:"شفافیت ذهنی، گفت‌وگو، تحلیل و تصمیم‌گیری.", reversed:"فکرهای درهم، تعارض یا نتیجه‌گیری عجولانه." },
 { id:"pentacles", name:"سکه", symbol:"✧", theme:"کار و امور مادی", upright:"کار، مهارت، منابع، ثبات و توجه به واقعیت‌های روزمره.", reversed:"بی‌نظمی مالی، نگرانی مادی یا کم‌توجهی به جزئیات." }
 ];
-const ranks = [
+const ranks: {id:string;name:string;en:string;upright:string;reversed:string}[] = [
 { id:"ace",name:"تک",en:"Ace",upright:"بذر یک فرصت یا امکان تازه.",reversed:"فرصتی که به توجه و آمادگی بیشتری نیاز دارد." },
 { id:"two",name:"دو",en:"Two",upright:"تعادل، انتخاب و همکاری.",reversed:"دودلی یا دشواری در ایجاد تعادل." },
 { id:"three",name:"سه",en:"Three",upright:"رشد تدریجی، همکاری و پیشرفت.",reversed:"ناهماهنگی یا تأخیر در همکاری." },

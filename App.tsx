@@ -3,7 +3,7 @@ import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, Switch, Ac
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Speech from "expo-speech";
 import { StatusBar } from "expo-status-bar";
-import Svg, { Circle, Line, Polygon, Rect, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Line, Polygon, Rect, Text as SvgText, G } from "react-native-svg";
 import { tarotDeck, TarotCard } from "./src/tarot-data";
 import { tarotSources, tarotEditorialMethod } from "./src/tarot-sources";
 import { tarotTraditionalMeanings } from "./src/tarot-traditional-meanings";
@@ -40,7 +40,7 @@ function TarotArtwork({card,style}:{card:TarotCard;style:typeof artStyles[number
  return <Svg width="100%" height={174} viewBox="0 0 300 174" style={{marginBottom:2}}>
   <Rect x="7" y="5" width="286" height="164" rx={style.id==="minimal"?3:14} fill={bg} stroke={motifColor} strokeWidth={style.id==="minimal"?0.8:1.5}/>
   {style.id!=="minimal"&&<Rect x="14" y="12" width="272" height="150" rx="9" fill="none" stroke={motifColor} strokeOpacity=".42"/>}
-  {isMajor?<><Circle cx="150" cy="82" r="61" fill="none" stroke={motifColor} strokeWidth="1.2"/><Circle cx="150" cy="82" r="48" fill="none" stroke={motifColor} strokeDasharray={style.id==="miniature"?"1 3":"3 5"} strokeWidth="1.4"/><Polygon points={points} fill="none" stroke={motifColor} strokeWidth="2"/>{Array.from({length:12},(_,i)=>{const a=(Math.PI*2*i)/12+(seed%5)*0.1;return <Line key={i} x1={150+Math.cos(a)*65} y1={82+Math.sin(a)*65} x2={150+Math.cos(a)*76} y2={82+Math.sin(a)*76} stroke={motifColor} strokeWidth="1.5"/>;})}<SvgText x="150" y="94" textAnchor="middle" fontSize="36" fontWeight="bold" fill={motifColor}>{card.symbol}</SvgText></>:<>{Array.from({length:count},(_,i)=>{const cols=count>6?4:count>3?3:count;const rows=Math.ceil(count/cols);const x=150+(i%cols-(cols-1)/2)*38;const y=82+(Math.floor(i/cols)-(rows-1)/2)*37;return <g key={i}><Circle cx={x} cy={y} r={style.id==="minimal"?9:13} fill="none" stroke={motifColor} strokeWidth="1.8"/><SvgText x={x} y={y+5} textAnchor="middle" fontSize="15" fill={motifColor}>{card.symbol}</SvgText></g>;})}<Line x1="150" y1="20" x2="150" y2="39" stroke={motifColor}/><Line x1="150" y1="125" x2="150" y2="153" stroke={motifColor}/></>}
+  {isMajor?<><Circle cx="150" cy="82" r="61" fill="none" stroke={motifColor} strokeWidth="1.2"/><Circle cx="150" cy="82" r="48" fill="none" stroke={motifColor} strokeDasharray={style.id==="miniature"?"1 3":"3 5"} strokeWidth="1.4"/><Polygon points={points} fill="none" stroke={motifColor} strokeWidth="2"/>{Array.from({length:12},(_,i)=>{const a=(Math.PI*2*i)/12+(seed%5)*0.1;return <Line key={i} x1={150+Math.cos(a)*65} y1={82+Math.sin(a)*65} x2={150+Math.cos(a)*76} y2={82+Math.sin(a)*76} stroke={motifColor} strokeWidth="1.5"/>;})}<SvgText x="150" y="94" textAnchor="middle" fontSize="36" fontWeight="bold" fill={motifColor}>{card.symbol}</SvgText></>:<>{Array.from({length:count},(_,i)=>{const cols=count>6?4:count>3?3:count;const rows=Math.ceil(count/cols);const x=150+(i%cols-(cols-1)/2)*38;const y=82+(Math.floor(i/cols)-(rows-1)/2)*37;return <G key={i}><Circle cx={x} cy={y} r={style.id==="minimal"?9:13} fill="none" stroke={motifColor} strokeWidth="1.8"/><SvgText x={x} y={y+5} textAnchor="middle" fontSize="15" fill={motifColor}>{card.symbol}</SvgText></G>;})}<Line x1="150" y1="20" x2="150" y2="39" stroke={motifColor}/><Line x1="150" y1="125" x2="150" y2="153" stroke={motifColor}/></>}
   {style.id==="miniature"&&<><Circle cx="27" cy="27" r="5" fill={motifColor}/><Circle cx="273" cy="27" r="5" fill={motifColor}/><Circle cx="27" cy="147" r="5" fill={motifColor}/><Circle cx="273" cy="147" r="5" fill={motifColor}/></>}
   {style.id==="fantasy"&&Array.from({length:18},(_,i)=>{const x=(seed*7+i*47)%270+15;const y=(seed*11+i*29)%145+14;return <Circle key={i} cx={x} cy={y} r={i%3===0?1.8:1} fill={motifColor} opacity=".7"/>;})}
  </Svg>;
@@ -148,7 +148,7 @@ export default function App(){
     {reading&&<View style={styles.readingWrap}><Text style={[styles.sectionTitle,{color:theme.text}]}>چیدمان انتخاب‌شده</Text><Text style={[styles.smallNote,{color:theme.text,marginBottom:12}]}>{reading.date} · {reading.cards.length===1?"فال تک‌کارت":"چیدمان سه‌کارت"}</Text>
      {reading.cards.map((card,index)=><View key={card.id+index} style={[styles.resultCard,{backgroundColor:theme.panel,borderColor:theme.accent}]}>
       <View style={[styles.cardFace,{borderColor:artStyle.accent,backgroundColor:artStyle.surface}]}>
-       <TarotArtwork card={card} style={artStyle}/><Text style={[styles.cardSymbol,{color:artStyle.accent,marginTop:-92,marginBottom:46}]}>{card.symbol}</Text><Text style={[styles.cardName,{color:artStyle.ink}]}>{card.name}</Text><Text style={[styles.cardEnglish,{color:artStyle.ink}]}>{card.en}</Text>
+       <TarotArtwork card={card} style={artStyle}/><Text style={[styles.cardName,{color:artStyle.ink}]}>{card.name}</Text><Text style={[styles.cardEnglish,{color:artStyle.ink}]}>{card.en}</Text>
       </View>
       <Text style={[styles.position,{color:theme.accent}]}>{card.position} · {card.isReversed?"معکوس":"مستقیم"}</Text>
       <Text style={[styles.meaning,{color:theme.text}]}>{card.isReversed?card.reversed:card.upright}</Text>

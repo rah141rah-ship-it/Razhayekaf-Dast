@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, Switch, ActivityIndicator, TextInput, Linking, Animated, Easing } from "react-native";
+import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, Switch, ActivityIndicator, TextInput, Linking, Animated, Easing, Image } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Speech from "expo-speech";
 import { StatusBar } from "expo-status-bar";
@@ -7,6 +7,12 @@ import Svg, { Circle, Line, Polygon, Rect, Text as SvgText, G } from "react-nati
 import { tarotDeck, TarotCard } from "./src/tarot-data";
 import { tarotSources, tarotEditorialMethod } from "./src/tarot-sources";
 import { tarotTraditionalMeanings } from "./src/tarot-traditional-meanings";
+import highPriestessArt from "./assets/cards/high-priestess.webp";
+import empressArt from "./assets/cards/empress.webp";
+import starArt from "./assets/cards/star.webp";
+import queenCupsArt from "./assets/cards/queen-of-cups.webp";
+import queenWandsArt from "./assets/cards/queen-of-wands.webp";
+import sunArt from "./assets/cards/sun.webp";
 
 type DrawnCard = TarotCard & { isReversed: boolean; position: string };
 type Reading = { id: string; date: string; mode: "single" | "three"; cards: DrawnCard[] };
@@ -27,6 +33,8 @@ const artStyles = [
 
 
 function TarotArtwork({card,style}:{card:TarotCard;style:typeof artStyles[number]}){
+ const cardImage=({priestess:highPriestessArt,empress:empressArt,star:starArt,"cups-queen":queenCupsArt,"wands-queen":queenWandsArt,sun:sunArt} as Record<string,any>)[card.id];
+ if(cardImage)return <Image source={cardImage} style={{width:"100%",height:174,resizeMode:"contain",marginBottom:2}} />;
  const seed=card.id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0);
  const isMiniature=style.id==="miniature";
  const isMajor=card.group==="major";

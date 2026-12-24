@@ -20,6 +20,14 @@ const themes = [
 ];
 const positions = ["گذشته","اکنون","مسیر پیش‌رو"];
 
+const artStyles = [
+ {id:"classic",name:"کلاسیک",description:"حال‌وهوای سنتی و نمادهای شناخته‌شده",accent:"#D6B45D",surface:"#E8D8B5",ink:"#3B2A1B"},
+ {id:"miniature",name:"نگارگری ایرانی",description:"نقوش اسلیمی، تذهیب و رنگ‌های لاجوردی",accent:"#E4B85A",surface:"#153A59",ink:"#F5E7C5"},
+ {id:"fantasy",name:"فانتزی کیهانی",description:"نورهای جادویی، آسمان ستاره‌ای و رنگ‌های عمیق",accent:"#C9B2F0",surface:"#211538",ink:"#F4EFFF"},
+ {id:"minimal",name:"مینیمال",description:"ترکیب‌بندی خلوت و خطوط هنری",accent:"#C99B67",surface:"#17191B",ink:"#F5E8D6"}
+];
+
+
 function TarotArtwork({color}:{color:string}){
  return <Svg width="100%" height={154} viewBox="0 0 300 154" style={{marginBottom:2}}>
   <Rect x="8" y="5" width="284" height="144" rx="13" fill="none" stroke={color} strokeOpacity="0.72" strokeWidth="1.2"/>
@@ -37,6 +45,7 @@ function TarotArtwork({color}:{color:string}){
 const shuffle = <T,>(items:T[]) => { const a=[...items]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
 export default function App(){
  const [themeId,setThemeId]=useState("emerald");
+ const [artStyleId,setArtStyleId]=useState("classic");
  const [mode,setMode]=useState<"single"|"three">("single");
  const [reading,setReading]=useState<Reading|null>(null);
  const [deckOrder,setDeckOrder]=useState<number[]>(()=>shuffle(tarotDeck.map((_,i)=>i)));
@@ -54,13 +63,15 @@ export default function App(){
  const [speechOn,setSpeechOn]=useState(true);
  const [busy,setBusy]=useState(true);
  const theme=themes.find(t=>t.id===themeId)||themes[0];
- useEffect(()=>{(async()=>{try{const [t,h,s]=await Promise.all([AsyncStorage.getItem("tarot-theme"),AsyncStorage.getItem("tarot-history"),AsyncStorage.getItem("tarot-speech")]);if(t&&themes.some(x=>x.id===t))setThemeId(t);if(h){const parsed=JSON.parse(h);if(Array.isArray(parsed))setHistory(parsed.slice(0,40));}if(s==="false")setSpeechOn(false);}catch{}finally{setBusy(false);}})();},[]);
+ const artStyle=artStyles.find(s=>s.id===artStyleId)||artStyles[0];
+ useEffect(()=>{(async()=>{try{const [t,h,s,a]=await Promise.all([AsyncStorage.getItem("tarot-theme"),AsyncStorage.getItem("tarot-history"),AsyncStorage.getItem("tarot-speech"),AsyncStorage.getItem("tarot-art-style")]);if(t&&themes.some(x=>x.id===t))setThemeId(t);if(a&&artStyles.some(x=>x.id===a))setArtStyleId(a);if(h){const parsed=JSON.parse(h);if(Array.isArray(parsed))setHistory(parsed.slice(0,40));}if(s==="false")setSpeechOn(false);}catch{}finally{setBusy(false);}})();},[]);
  const persistHistory=async(next:Reading[])=>{setHistory(next);await AsyncStorage.setItem("tarot-history",JSON.stringify(next));};
  const startShuffle=()=>{setReading(null);setPickedIndices([]);setSelectionActive(false);shuffleAnim.setValue(0);Animated.sequence([Animated.timing(shuffleAnim,{toValue:1,duration:260,useNativeDriver:true,easing:Easing.out(Easing.quad)}),Animated.timing(shuffleAnim,{toValue:-1,duration:260,useNativeDriver:true,easing:Easing.inOut(Easing.quad)}),Animated.timing(shuffleAnim,{toValue:1,duration:260,useNativeDriver:true,easing:Easing.inOut(Easing.quad)}),Animated.timing(shuffleAnim,{toValue:0,duration:220,useNativeDriver:true,easing:Easing.out(Easing.quad)})]).start(({finished})=>{if(finished){setDeckOrder(shuffle(tarotDeck.map((_,i)=>i)));setSelectionActive(true);}});};
  const pickCard=async(index:number)=>{if(!selectionActive||pickedIndices.includes(index))return;const next=[...pickedIndices,index];setPickedIndices(next);const needed=mode==="single"?1:3;if(next.length===needed){const selected=next.map((slot,i)=>{const card=tarotDeck[deckOrder[slot]];return {...card,isReversed:Math.random()<0.28,position:needed===1?"کارت راهنما":positions[i]};});const item:Reading={id:String(Date.now()),date:new Date().toLocaleDateString("fa-IR"),mode,cards:selected};setReading(item);setSelectionActive(false);setShowHistory(false);setShowDeck(false);setSelectedCard(null);await persistHistory([item,...history].slice(0,40));}};
  const speak=(card:DrawnCard)=>{if(!speechOn)return;Speech.stop();Speech.speak(card.name+". "+(card.isReversed?"معکوس. ":"مستقیم. ")+(card.isReversed?card.reversed:card.upright),{language:"fa-IR",rate:0.82,pitch:0.82});};
  const speakMeaning=(card:DrawnCard)=>{if(!speechOn)return;Speech.stop();Speech.speak(card.name+". "+(card.isReversed?"در حالت معکوس: ":"در حالت مستقیم: ")+(card.isReversed?card.reversed:card.upright),{language:"fa-IR",rate:0.82,pitch:0.82});};
  const chooseTheme=async(id:string)=>{setThemeId(id);await AsyncStorage.setItem("tarot-theme",id);};
+ const chooseArtStyle=async(id:string)=>{setArtStyleId(id);await AsyncStorage.setItem("tarot-art-style",id);};
  const clearHistory=async()=>{await persistHistory([]);setReading(null);};
  const cardCount=useMemo(()=>tarotDeck.length,[]);
  const filteredDeck=useMemo(()=>tarotDeck.filter(card=>(deckFilter==="all"||card.group===deckFilter)&&(!deckSearch.trim()||(card.name+" "+card.en).toLowerCase().includes(deckSearch.trim().toLowerCase()))),[deckFilter,deckSearch]);
@@ -80,6 +91,9 @@ export default function App(){
    </View>
    {settings? <View style={[styles.panel,{backgroundColor:theme.panel}]}>
     <Text style={[styles.sectionTitle,{color:theme.text}]}>تنظیمات برنامه</Text><Text style={[styles.label,{color:theme.text}]}>انتخاب پوسته</Text>
+    <Text style={[styles.label,{color:theme.text,marginTop:16}]}>سبک هنری کارت‌ها</Text>
+    <Text style={[styles.smallNote,{color:theme.text,marginTop:5}]}>انتخاب سبک ذخیره می‌شود و در نمایش کارت‌ها اعمال خواهد شد.</Text>
+    <View style={styles.themeRow}>{artStyles.map(s=><Pressable key={s.id} onPress={()=>chooseArtStyle(s.id)} style={[styles.themeChip,{backgroundColor:s.surface,borderColor:artStyleId===s.id?theme.accent:"#777",minWidth:"46%"}]}><Text style={{color:s.ink,fontSize:12,fontWeight:"800"}}>{s.name}{artStyleId===s.id?"  ✓":""}</Text><Text style={{color:s.ink,fontSize:9,marginTop:3}}>{s.description}</Text></Pressable>)}</View>
     <View style={styles.themeRow}>{themes.map(t=><Pressable key={t.id} onPress={()=>chooseTheme(t.id)} style={[styles.themeChip,{backgroundColor:t.bg,borderColor:themeId===t.id?theme.accent:"#777"}]}><Text style={{color:t.text,fontSize:12}}>{t.name}</Text></Pressable>)}</View>
     <View style={styles.switchRow}><Text style={[styles.label,{color:theme.text}]}>خواندن تفسیر با صدای فارسی</Text><Switch value={speechOn} onValueChange={async v=>{setSpeechOn(v);await AsyncStorage.setItem("tarot-speech",String(v));}} trackColor={{true:theme.accent,false:"#777"}}/></View>
     <Text style={[styles.smallNote,{color:theme.text}]}>صدای برنامه از موتور گفتار نصب‌شده روی گوشی استفاده می‌کند.</Text>
@@ -130,8 +144,8 @@ export default function App(){
     </View>
     {reading&&<View style={styles.readingWrap}><Text style={[styles.sectionTitle,{color:theme.text}]}>چیدمان انتخاب‌شده</Text><Text style={[styles.smallNote,{color:theme.text,marginBottom:12}]}>{reading.date} · {reading.cards.length===1?"فال تک‌کارت":"چیدمان سه‌کارت"}</Text>
      {reading.cards.map((card,index)=><View key={card.id+index} style={[styles.resultCard,{backgroundColor:theme.panel,borderColor:theme.accent}]}>
-      <View style={[styles.cardFace,{borderColor:theme.accent}]}>
-       <TarotArtwork color={theme.accent}/><Text style={[styles.cardSymbol,{color:theme.accent,marginTop:-92,marginBottom:46}]}>{card.symbol}</Text><Text style={[styles.cardName,{color:theme.text}]}>{card.name}</Text><Text style={[styles.cardEnglish,{color:theme.text}]}>{card.en}</Text>
+      <View style={[styles.cardFace,{borderColor:artStyle.accent,backgroundColor:artStyle.surface}]}>
+       <TarotArtwork color={artStyle.accent}/><Text style={[styles.cardSymbol,{color:artStyle.accent,marginTop:-92,marginBottom:46}]}>{card.symbol}</Text><Text style={[styles.cardName,{color:artStyle.ink}]}>{card.name}</Text><Text style={[styles.cardEnglish,{color:artStyle.ink}]}>{card.en}</Text>
       </View>
       <Text style={[styles.position,{color:theme.accent}]}>{card.position} · {card.isReversed?"معکوس":"مستقیم"}</Text>
       <Text style={[styles.meaning,{color:theme.text}]}>{card.isReversed?card.reversed:card.upright}</Text>

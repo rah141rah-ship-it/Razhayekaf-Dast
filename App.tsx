@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, Switch, ActivityIndicator, TextInput } from "react-native";
+import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, Switch, ActivityIndicator, TextInput, Linking } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Speech from "expo-speech";
 import { StatusBar } from "expo-status-bar";
 import Svg, { Circle, Line, Polygon, Rect } from "react-native-svg";
 import { tarotDeck, TarotCard } from "./src/tarot-data";
+import { tarotSources, tarotEditorialMethod } from "./src/tarot-sources";
 
 type DrawnCard = TarotCard & { isReversed: boolean; position: string };
 type Reading = { id: string; date: string; mode: "single" | "three"; cards: DrawnCard[] };
@@ -40,6 +41,7 @@ export default function App(){
  const [history,setHistory]=useState<Reading[]>([]);
  const [showHistory,setShowHistory]=useState(false);
  const [showDeck,setShowDeck]=useState(false);
+ const [showSources,setShowSources]=useState(false);
  const [deckFilter,setDeckFilter]=useState<"all"|"major"|"minor">("all");
  const [deckSearch,setDeckSearch]=useState("");
  const [selectedCard,setSelectedCard]=useState<TarotCard|null>(null);
@@ -80,6 +82,21 @@ export default function App(){
     <View style={styles.rowBetween}><Text style={[styles.sectionTitle,{color:theme.text}]}>تاریخچه فال‌ها</Text><Pressable onPress={()=>setShowHistory(false)}><Text style={{color:theme.accent}}>بستن</Text></Pressable></View>
     {history.length===0?<Text style={[styles.smallNote,{color:theme.text}]}>هنوز فالی ذخیره نشده است.</Text>:history.map(item=><Pressable key={item.id} onPress={()=>{setReading(item);setShowHistory(false);}} style={[styles.historyItem,{borderColor:theme.accent}]}><Text style={{color:theme.text,fontWeight:"700"}}>{item.mode==="single"?"فال تک‌کارت":"چیدمان سه‌کارت"} · {item.date}</Text><Text style={{color:theme.text,marginTop:5}}>{item.cards.map(c=>c.name+(c.isReversed?" (معکوس)":"")).join("  •  ")}</Text></Pressable>)}
     {history.length>0&&<Pressable onPress={clearHistory} style={[styles.secondaryAction,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>پاک‌کردن تاریخچه</Text></Pressable>}
+   </View> : showSources? <View style={[styles.panel,{backgroundColor:theme.panel}]}>
+    <View style={styles.rowBetween}><Text style={[styles.sectionTitle,{color:theme.text}]}>منابع و روش تفسیر</Text><Pressable onPress={()=>setShowSources(false)}><Text style={{color:theme.accent}}>بستن</Text></Pressable></View>
+    <Text style={[styles.label,{color:theme.accent,marginBottom:8}]}>مرجع کلاسیک اصلی</Text>
+    {tarotSources.map((source,index)=><View key={source.title} style={[styles.historyItem,{borderColor:theme.accent}]}>
+      <Text style={{color:theme.text,fontWeight:"800"}}>{source.title}</Text>
+      <Text style={{color:theme.text,marginTop:4,fontSize:12}}>{source.author} · {source.year}</Text>
+      <Text style={[styles.smallNote,{color:theme.text,marginTop:5}]}>{source.role}</Text>
+      <Pressable onPress={()=>Linking.openURL(source.url)} style={{marginTop:8}}><Text style={{color:theme.accent,fontWeight:"700"}}>مطالعه منبع اصلی ↗</Text></Pressable>
+    </View>)}
+    <Text style={[styles.label,{color:theme.accent,marginTop:14,marginBottom:8}]}>روش تدوین و بازبینی</Text>
+    {tarotEditorialMethod.map((item,index)=><Text key={index} style={[styles.smallNote,{color:theme.text,marginBottom:8}]}>• {item}</Text>)}
+    <View style={[styles.selectedCard,{borderColor:theme.accent,marginTop:10}]}>
+      <Text style={{color:theme.accent,fontWeight:"900",marginBottom:6}}>وضعیت بازبینی</Text>
+      <Text style={[styles.smallNote,{color:theme.text}]}>مرحله نخست انجام شد: منبع کلاسیک و روش ارجاع در برنامه معرفی شده‌اند. تطبیق دقیق و مستندِ جداگانه برای هر ۷۸ کارت هنوز باید تکمیل شود؛ بنابراین معانی فعلی را نباید ترجمه مستقیم یا تأییدشدهٔ ویت دانست.</Text>
+    </View>
    </View> : showDeck? <View style={[styles.panel,{backgroundColor:theme.panel}]}>
     <View style={styles.rowBetween}><Text style={[styles.sectionTitle,{color:theme.text}]}>دانشنامه ۷۸ کارت</Text><Pressable onPress={()=>{setShowDeck(false);setSelectedCard(null);}}><Text style={{color:theme.accent}}>بستن</Text></Pressable></View>
     <TextInput value={deckSearch} onChangeText={setDeckSearch} placeholder="جست‌وجوی نام کارت…" placeholderTextColor={theme.text+"88"} style={[styles.searchInput,{color:theme.text,borderColor:theme.accent}]} />
@@ -97,7 +114,8 @@ export default function App(){
      <View style={styles.modeRow}><Pressable onPress={()=>setMode("single")} style={[styles.modeButton,{borderColor:theme.accent,backgroundColor:mode==="single"?theme.accent:"transparent"}]}><Text style={{color:mode==="single"?theme.bg:theme.text,fontWeight:"700"}}>تک‌کارت</Text><Text style={{color:mode==="single"?theme.bg:theme.text,fontSize:11,marginTop:4}}>یک پیام نمادین</Text></Pressable><Pressable onPress={()=>setMode("three")} style={[styles.modeButton,{borderColor:theme.accent,backgroundColor:mode==="three"?theme.accent:"transparent"}]}><Text style={{color:mode==="three"?theme.bg:theme.text,fontWeight:"700"}}>سه‌کارت</Text><Text style={{color:mode==="three"?theme.bg:theme.text,fontSize:11,marginTop:4}}>گذشته، اکنون، مسیر پیش‌رو</Text></Pressable></View>
      <Pressable onPress={draw} style={[styles.action,{backgroundColor:theme.accent}]}><Text style={styles.actionText}>✦  انتخاب تصادفی کارت‌ها</Text></Pressable>
      <Pressable onPress={()=>{setShowHistory(true);setReading(null);}} style={[styles.secondaryAction,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>مشاهده تاریخچه فال‌ها ({history.length})</Text></Pressable>
-     <Pressable onPress={()=>{setShowDeck(true);setShowHistory(false);setReading(null);setSelectedCard(null);}} style={[styles.secondaryAction,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>مشاهده دانشنامه ۷۸ کارت</Text></Pressable>
+     <Pressable onPress={()=>{setShowDeck(true);setShowHistory(false);setShowSources(false);setReading(null);setSelectedCard(null);}} style={[styles.secondaryAction,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>مشاهده دانشنامه ۷۸ کارت</Text></Pressable>
+     <Pressable onPress={()=>{setShowSources(true);setShowHistory(false);setShowDeck(false);setReading(null);}} style={[styles.secondaryAction,{borderColor:theme.accent}]}><Text style={{color:theme.accent}}>منابع و روش تفسیر کارت‌ها</Text></Pressable>
     </View>
     {reading&&<View style={styles.readingWrap}><Text style={[styles.sectionTitle,{color:theme.text}]}>چیدمان انتخاب‌شده</Text><Text style={[styles.smallNote,{color:theme.text,marginBottom:12}]}>{reading.date} · {reading.cards.length===1?"فال تک‌کارت":"چیدمان سه‌کارت"}</Text>
      {reading.cards.map((card,index)=><View key={card.id+index} style={[styles.resultCard,{backgroundColor:theme.panel,borderColor:theme.accent}]}>

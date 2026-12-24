@@ -21,10 +21,8 @@ const themes = [
 const positions = ["گذشته","اکنون","مسیر پیش‌رو"];
 
 const artStyles = [
- {id:"classic",name:"کلاسیک",description:"حال‌وهوای سنتی و نمادهای شناخته‌شده",accent:"#D6B45D",surface:"#E8D8B5",ink:"#3B2A1B"},
- {id:"miniature",name:"نگارگری ایرانی",description:"نقوش اسلیمی، تذهیب و رنگ‌های لاجوردی",accent:"#E4B85A",surface:"#153A59",ink:"#F5E7C5"},
- {id:"fantasy",name:"فانتزی کیهانی",description:"نورهای جادویی، آسمان ستاره‌ای و رنگ‌های عمیق",accent:"#C9B2F0",surface:"#211538",ink:"#F4EFFF"},
- {id:"minimal",name:"مینیمال",description:"ترکیب‌بندی خلوت و خطوط هنری",accent:"#C99B67",surface:"#17191B",ink:"#F5E8D6"}
+ {id:"classic",name:"کلاسیکِ مصور",description:"تصویرسازی روایی با رنگ‌های گرم، شخصیت‌پردازی و نمادهای سنتی تاروت",accent:"#D6B45D",surface:"#E8D8B5",ink:"#3B2A1B"},
+ {id:"miniature",name:"نگارگری ایرانی",description:"ترکیب‌بندی داستانی با لاجورد، فیروزه‌ای، تذهیب و نقش‌های ایرانی",accent:"#E4B85A",surface:"#153A59",ink:"#F5E7C5"}
 ];
 
 

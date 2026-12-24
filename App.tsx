@@ -96,7 +96,7 @@ export default function App(){
     {tarotEditorialMethod.map((item,index)=><Text key={index} style={[styles.smallNote,{color:theme.text,marginBottom:8}]}>• {item}</Text>)}
     <View style={[styles.selectedCard,{borderColor:theme.accent,marginTop:10}]}>
       <Text style={{color:theme.accent,fontWeight:"900",marginBottom:6}}>وضعیت بازبینی</Text>
-      <Text style={[styles.smallNote,{color:theme.text}]}>مرحله نخست انجام شد: منبع کلاسیک و روش ارجاع در برنامه معرفی شده‌اند. تطبیق دقیق و مستندِ جداگانه برای هر ۷۸ کارت هنوز باید تکمیل شود؛ بنابراین معانی فعلی را نباید ترجمه مستقیم یا تأییدشدهٔ ویت دانست.</Text>
+      <Text style={[styles.smallNote,{color:theme.text}]}>بازبینی اولیهٔ هر ۷۸ کارت انجام شد: برای هر کارت، یادداشت کوتاهی از مضمون تاریخی ویت (۱۹۱۱) به‌صورت جداگانه در دانشنامه آمده است. این یادداشت‌ها خلاصه و بازنویسی‌اند، نه ترجمه مستقیم؛ تفسیرهای امروزی برنامه نیز از آن‌ها جدا هستند.</Text>
     </View>
    </View> : showDeck? <View style={[styles.panel,{backgroundColor:theme.panel}]}>
     <View style={styles.rowBetween}><Text style={[styles.sectionTitle,{color:theme.text}]}>دانشنامه ۷۸ کارت</Text><Pressable onPress={()=>{setShowDeck(false);setSelectedCard(null);}}><Text style={{color:theme.accent}}>بستن</Text></Pressable></View>

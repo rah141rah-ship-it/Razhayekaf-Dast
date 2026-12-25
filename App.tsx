@@ -14,6 +14,13 @@ import starArt from "./assets/cards/star.webp";
 import queenCupsArt from "./assets/cards/queen-of-cups.webp";
 import queenWandsArt from "./assets/cards/queen-of-wands.webp";
 import sunArt from "./assets/cards/sun.webp";
+import hermitArt from "./assets/cards/01-hermit.webp";
+import wheelArt from "./assets/cards/02-wheel-of-fortune.webp";
+import justiceArt from "./assets/cards/03-justice.webp";
+import judgementArt from "./assets/cards/05-judgement-angel.webp";
+import towerArt from "./assets/cards/06-tower.webp";
+import moonArt from "./assets/cards/08-moon.webp";
+import worldArt from "./assets/cards/10-world.webp";
 
 type DetailedMeaningViewProps = { cardId: string; color: string; accent: string; orientation?: "upright" | "reversed" };
 function DetailedMeaningView({cardId,color,accent,orientation}:DetailedMeaningViewProps){
@@ -52,7 +59,7 @@ const artStyles = [
 
 
 function TarotArtwork({card,style}:{card:TarotCard;style:typeof artStyles[number]}){
- const cardImage=({priestess:highPriestessArt,empress:empressArt,star:starArt,"cups-queen":queenCupsArt,"wands-queen":queenWandsArt,sun:sunArt} as Record<string,any>)[card.id];
+ const cardImage=({priestess:highPriestessArt,empress:empressArt,star:starArt,"cups-queen":queenCupsArt,"wands-queen":queenWandsArt,sun:sunArt,hermit:hermitArt,wheel:wheelArt,justice:justiceArt,judgement:judgementArt,tower:towerArt,moon:moonArt,world:worldArt} as Record<string,any>)[card.id];
  if(cardImage)return <Image source={cardImage} style={{width:"100%",height:174,resizeMode:"contain",marginBottom:2}} />;
  const seed=card.id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0);
  const isMiniature=style.id==="miniature";

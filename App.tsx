@@ -21,6 +21,15 @@ import judgementArt from "./assets/cards/05-judgement-angel.webp";
 import towerArt from "./assets/cards/06-tower.webp";
 import moonArt from "./assets/cards/08-moon.webp";
 import worldArt from "./assets/cards/10-world.webp";
+import queenPentaclesArt from "./assets/cards/11-queen-of-pentacles.webp";
+import kingPentaclesArt from "./assets/cards/12-king-of-pentacles.webp";
+import pagePentaclesArt from "./assets/cards/13-page-of-pentacles.webp";
+import knightPentaclesArt from "./assets/cards/14-knight-of-pentacles.webp";
+import pageWandsArt from "./assets/cards/15-page-of-wands.webp";
+import kingWandsArt from "./assets/cards/17-king-of-wands.webp";
+import knightWandsArt from "./assets/cards/18-knight-of-wands.webp";
+import aceWandsArt from "./assets/cards/19-ace-of-wands.webp";
+import tenWandsArt from "./assets/cards/20-ten-of-wands.webp";
 
 type DetailedMeaningViewProps = { cardId: string; color: string; accent: string; orientation?: "upright" | "reversed" };
 function DetailedMeaningView({cardId,color,accent,orientation}:DetailedMeaningViewProps){
@@ -59,7 +68,7 @@ const artStyles = [
 
 
 function TarotArtwork({card,style}:{card:TarotCard;style:typeof artStyles[number]}){
- const cardImage=({priestess:highPriestessArt,empress:empressArt,star:starArt,"cups-queen":queenCupsArt,"wands-queen":queenWandsArt,sun:sunArt,hermit:hermitArt,wheel:wheelArt,justice:justiceArt,judgement:judgementArt,tower:towerArt,moon:moonArt,world:worldArt} as Record<string,any>)[card.id];
+ const cardImage=({priestess:highPriestessArt,empress:empressArt,star:starArt,"cups-queen":queenCupsArt,"wands-queen":queenWandsArt,sun:sunArt,hermit:hermitArt,wheel:wheelArt,justice:justiceArt,judgement:judgementArt,tower:towerArt,moon:moonArt,world:worldArt,"pentacles-queen":queenPentaclesArt,"pentacles-king":kingPentaclesArt,"pentacles-page":pagePentaclesArt,"pentacles-knight":knightPentaclesArt,"wands-page":pageWandsArt,"wands-king":kingWandsArt,"wands-knight":knightWandsArt,"wands-ace":aceWandsArt,"wands-ten":tenWandsArt} as Record<string,any>)[card.id];
  if(cardImage)return <Image source={cardImage} style={{width:"100%",height:174,resizeMode:"contain",marginBottom:2}} />;
  const seed=card.id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0);
  const isMiniature=style.id==="miniature";

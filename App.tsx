@@ -8,28 +8,6 @@ import { tarotDeck, TarotCard } from "./src/tarot-data";
 import { tarotSources, tarotEditorialMethod } from "./src/tarot-sources";
 import { tarotTraditionalMeanings } from "./src/tarot-traditional-meanings";
 import { detailedTarotMeanings } from "./src/tarot-detailed-meanings";
-import highPriestessArt from "./assets/cards/high-priestess.webp";
-import empressArt from "./assets/cards/empress.webp";
-import starArt from "./assets/cards/star.webp";
-import queenCupsArt from "./assets/cards/queen-of-cups.webp";
-import queenWandsArt from "./assets/cards/queen-of-wands.webp";
-import sunArt from "./assets/cards/sun.webp";
-import hermitArt from "./assets/cards/01-hermit.webp";
-import wheelArt from "./assets/cards/02-wheel-of-fortune.webp";
-import justiceArt from "./assets/cards/03-justice.webp";
-import judgementArt from "./assets/cards/05-judgement-angel.webp";
-import towerArt from "./assets/cards/06-tower.webp";
-import moonArt from "./assets/cards/08-moon.webp";
-import worldArt from "./assets/cards/10-world.webp";
-import queenPentaclesArt from "./assets/cards/11-queen-of-pentacles.webp";
-import kingPentaclesArt from "./assets/cards/12-king-of-pentacles.webp";
-import pagePentaclesArt from "./assets/cards/13-page-of-pentacles.webp";
-import knightPentaclesArt from "./assets/cards/14-knight-of-pentacles.webp";
-import pageWandsArt from "./assets/cards/15-page-of-wands.webp";
-import kingWandsArt from "./assets/cards/17-king-of-wands.webp";
-import knightWandsArt from "./assets/cards/18-knight-of-wands.webp";
-import aceWandsArt from "./assets/cards/19-ace-of-wands.webp";
-import tenWandsArt from "./assets/cards/20-ten-of-wands.webp";
 
 type DetailedMeaningViewProps = { cardId: string; color: string; accent: string; orientation?: "upright" | "reversed" };
 function DetailedMeaningView({cardId,color,accent,orientation}:DetailedMeaningViewProps){
@@ -67,8 +45,89 @@ const artStyles = [
 ];
 
 
+const tarotCardImages: Record<string, any> = {
+ "fool": require("./Cards/the-fool_result.webp"),
+ "magician": require("./Cards/the-magician_result.webp"),
+ "priestess": require("./Cards/the-high-priestess_result.webp"),
+ "empress": require("./Cards/the-empress_result.webp"),
+ "emperor": require("./Cards/the-emperor_result.webp"),
+ "hierophant": require("./Cards/the-hierophant_result.webp"),
+ "lovers": require("./Cards/the-lovers_result.webp"),
+ "chariot": require("./Cards/the-chariot_result.webp"),
+ "strength": require("./Cards/strength_result.webp"),
+ "hermit": require("./Cards/the-hermit_result.webp"),
+ "wheel": require("./Cards/wheel-of-fortune_result.webp"),
+ "justice": require("./Cards/justice_result.webp"),
+ "hanged": require("./Cards/the-hanged-man_result.webp"),
+ "death": require("./Cards/death_result.webp"),
+ "temperance": require("./Cards/temperance_result.webp"),
+ "devil": require("./Cards/the-devil_result.webp"),
+ "tower": require("./Cards/the-tower_result.webp"),
+ "star": require("./Cards/the-star_result.webp"),
+ "moon": require("./Cards/the-moon_result.webp"),
+ "sun": require("./Cards/the-sun_result.webp"),
+ "judgement": require("./Cards/judgement_result.webp"),
+ "world": require("./Cards/the-world_result.webp"),
+ "wands-ace": require("./Cards/ace-of-wands_result.webp"),
+ "wands-two": require("./Cards/two-of-wands_result.webp"),
+ "wands-three": require("./Cards/three-of-wands_result.webp"),
+ "wands-four": require("./Cards/four-of-wands_result.webp"),
+ "wands-five": require("./Cards/five-of-wands_result.webp"),
+ "wands-six": require("./Cards/six-of-wands_result.webp"),
+ "wands-seven": require("./Cards/seven-of-wands_result.webp"),
+ "wands-eight": require("./Cards/eight-of-wands_result.webp"),
+ "wands-nine": require("./Cards/nine-of-wands_result.webp"),
+ "wands-ten": require("./Cards/ten-of-wands_result.webp"),
+ "wands-page": require("./Cards/page-of-wands_result.webp"),
+ "wands-knight": require("./Cards/knight-of-wands_result.webp"),
+ "wands-queen": require("./Cards/queen-of-wands_result.webp"),
+ "wands-king": require("./Cards/king-of-wands_result.webp"),
+ "cups-ace": require("./Cards/ace-of-cups_result.webp"),
+ "cups-two": require("./Cards/two-of-cups_result.webp"),
+ "cups-three": require("./Cards/three-of-cups_result.webp"),
+ "cups-four": require("./Cards/four-of-cups_result.webp"),
+ "cups-five": require("./Cards/five-of-cups_result.webp"),
+ "cups-six": require("./Cards/six-of-cups_result.webp"),
+ "cups-seven": require("./Cards/seven-of-cups_result.webp"),
+ "cups-eight": require("./Cards/eight-of-cups_result.webp"),
+ "cups-nine": require("./Cards/nine-of-cups_result.webp"),
+ "cups-ten": require("./Cards/ten-of-cups_result.webp"),
+ "cups-page": require("./Cards/page-of-cups_result.webp"),
+ "cups-knight": require("./Cards/knight-of-cups_result.webp"),
+ "cups-queen": require("./Cards/queen-of-cups_result.webp"),
+ "cups-king": require("./Cards/king-of-cups_result.webp"),
+ "swords-ace": require("./Cards/ace-of-swords_result.webp"),
+ "swords-two": require("./Cards/two-of-swords_result.webp"),
+ "swords-three": require("./Cards/three-of-swords_result.webp"),
+ "swords-four": require("./Cards/four-of-swords_result.webp"),
+ "swords-five": require("./Cards/five-of-swords_result.webp"),
+ "swords-six": require("./Cards/six-of-swords_result.webp"),
+ "swords-seven": require("./Cards/seven-of-swords_result.webp"),
+ "swords-eight": require("./Cards/eight-of-swords_result.webp"),
+ "swords-nine": require("./Cards/nine-of-swords_result.webp"),
+ "swords-ten": require("./Cards/ten-of-swords_result.webp"),
+ "swords-page": require("./Cards/page-of-swords_result.webp"),
+ "swords-knight": require("./Cards/knight-of-swords_result.webp"),
+ "swords-queen": require("./Cards/queen-of-swords_result.webp"),
+ "swords-king": require("./Cards/king-of-swords_result.webp"),
+ "pentacles-ace": require("./Cards/ace-of-pentacles_result.webp"),
+ "pentacles-two": require("./Cards/two-of-pentacles_result.webp"),
+ "pentacles-three": require("./Cards/three-of-pentacles_result.webp"),
+ "pentacles-four": require("./Cards/four-of-pentacles_result.webp"),
+ "pentacles-five": require("./Cards/five-of-pentacles_result.webp"),
+ "pentacles-six": require("./Cards/six-of-pentacles_result.webp"),
+ "pentacles-seven": require("./Cards/seven-of-pentacles_result.webp"),
+ "pentacles-eight": require("./Cards/eight-of-pentacles_result.webp"),
+ "pentacles-nine": require("./Cards/nine-of-pentacles_result.webp"),
+ "pentacles-ten": require("./Cards/ten-of-pentacles_result.webp"),
+ "pentacles-page": require("./Cards/page-of-pentacles_result.webp"),
+ "pentacles-knight": require("./Cards/knight-of-pentacles_result.webp"),
+ "pentacles-queen": require("./Cards/queen-of-pentacles_result.webp"),
+ "pentacles-king": require("./Cards/king-of-pentacles_result.webp"),
+};
+
 function TarotArtwork({card,style}:{card:TarotCard;style:typeof artStyles[number]}){
- const cardImage=({priestess:highPriestessArt,empress:empressArt,star:starArt,"cups-queen":queenCupsArt,"wands-queen":queenWandsArt,sun:sunArt,hermit:hermitArt,wheel:wheelArt,justice:justiceArt,judgement:judgementArt,tower:towerArt,moon:moonArt,world:worldArt,"pentacles-queen":queenPentaclesArt,"pentacles-king":kingPentaclesArt,"pentacles-page":pagePentaclesArt,"pentacles-knight":knightPentaclesArt,"wands-page":pageWandsArt,"wands-king":kingWandsArt,"wands-knight":knightWandsArt,"wands-ace":aceWandsArt,"wands-ten":tenWandsArt} as Record<string,any>)[card.id];
+ const cardImage=tarotCardImages[card.id];
  if(cardImage)return <Image source={cardImage} style={{width:"100%",height:174,resizeMode:"contain",marginBottom:2}} />;
  const seed=card.id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0);
  const isMiniature=style.id==="miniature";
